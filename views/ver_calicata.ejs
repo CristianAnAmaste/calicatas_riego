@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ver Calicata</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <div class="container my-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Calicata ID: <%= calicata.id_calicata %></h5>
+        <img src="/images/LOGOATACAMAverde.png" alt="Logo Atacama" style="max-height: 45px;">
+      </div>
+
+      <div class="card-body">
+        <!-- Datos generales -->
+        <div class="row">
+          <div class="col-md-4">
+            <p class="label-title">Fecha</p>
+            <p class="value-text"><%= new Date(calicata.fecha).toLocaleDateString('es-CL') %></p>
+          </div>
+          <div class="col-md-4">
+            <p class="label-title">Fundo</p>
+            <p class="value-text"><%= calicata.fundo %></p>
+          </div>
+          <div class="col-md-4">
+            <p class="label-title">Variedad</p>
+            <p class="value-text"><%= calicata.variedad %></p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4">
+            <p class="label-title">Campo</p>
+            <p class="value-text"><%= calicata.campo %></p>
+          </div>
+          <div class="col-md-4">
+            <p class="label-title">Cuartel</p>
+            <p class="value-text"><%= calicata.cuartel %></p>
+          </div>
+          <div class="col-md-4">
+            <p class="label-title">Número de Planta</p>
+            <p class="value-text"><%= calicata.numplanta %></p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4">
+            <p class="label-title">Hilera</p>
+            <p class="value-text"><%= calicata.hilera %></p>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- Observaciones -->
+        <div class="mb-3">
+          <p class="label-title">Observaciones</p>
+          <p class="value-text"><%= calicata.observaciones || 'Ninguna' %></p>
+        </div>
+
+        <!-- MATRICES DE DATOS -->
+<h6 class="text-success mt-4">Matrices de Datos</h6>
+
+<% 
+  const profundidades = ["020", "2040", "4060", "6080"];
+  const lados = ["OLR", "PLT", "LLR"];
+
+  function formatear(valor) {
+    return (valor === 0 || valor === '0') ? '0' : (valor ? valor : '-');
+  }
+
+  const matrizHumedad = {}, matrizPH = {}, matrizCE = {};
+
+  datos.forEach(d => {
+    const prof = d.rango_profundidad;
+    const lado = d.nombre_lado;
+
+    if (!matrizHumedad[prof]) matrizHumedad[prof] = {};
+    if (!matrizPH[prof]) matrizPH[prof] = {};
+    if (!matrizCE[prof]) matrizCE[prof] = {};
+
+    matrizHumedad[prof][lado] = d.humedad;
+    matrizPH[prof][lado] = d.ph;
+    matrizCE[prof][lado] = d.conductividad_electrica;
+  });
+
+  function renderTabla(titulo, matriz) { 
+%>
+  <h6 class="mt-4"><%= titulo %></h6>
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm text-center align-middle">
+      <thead class="table-success">
+        <tr>
+          <th>Profundidad</th>
+          <% lados.forEach(l => { %>
+            <th><%= l %></th>
+          <% }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% profundidades.forEach(p => { %>
+          <tr>
+            <td><%= p.replace(/^(\d{1,2})(\d{2})$/, '$1-$2') %></td>
+            <% lados.forEach(lado => { %>
+              <td><%= formatear(matriz[p]?.[lado]) %></td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%= renderTabla('Humedad (%)', matrizHumedad) %>
+<%= renderTabla('pH ', matrizPH) %>
+<%= renderTabla('Conductividad Eléctrica', matrizCE) %>
+
+
+        <!-- Botón volver -->
+<div class="d-flex justify-content-end gap-2 mt-4">
+  <a href="/menu" class="btn btn-outline-secondary btn-sm">Volver al Menú</a>
+  <a href="/calicatas/downloadPDF/<%= calicata.id_calicata %>" class="btn btn-outline-success btn-sm">Exportar como PDF</a>
+</div>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>

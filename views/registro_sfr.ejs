@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Carga SFR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container mt-5 p-4 rounded shadow-sm bg-white border border-success">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      
+      <img src="/images/logoatacamablanco.png" alt="Logo Atacama"
+           style="height: 50px; max-width: 150px; object-fit: contain;">
+    
+      
+      <h2 class="text-success flex-grow-1 text-center mb-0">Registro de Carga SFR</h2>
+    
+      
+      <div style="width: 150px;"></div>
+    </div>
+
+    <form action="/guardarSFR" method="POST">
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-success">Conductividad Agua de Riego (dS/m):</label>
+              <input type="number" step="0.01" class="form-control" name="conductividad_agua" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-success">pH Agua de Riego:</label>
+              <input type="number" step="0.01" class="form-control" name="ph_agua" required>
+            </div>
+          </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">Fecha ultimo riego:</label>
+          <input type="date" class="form-control" name="fecha" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Conductividad Eléctrica (dS/m):</label>
+          <input type="number" step="0.01" class="form-control" name="ce_sfr" required>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">pH:</label>
+          <input type="number" step="0.01" class="form-control" name="ph_sfr" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Observaciones:</label>
+          <textarea class="form-control" name="observaciones" rows="1"></textarea>
+        </div>
+      </div>
+
+      <!-- Filtro jerárquico -->
+      <div class="row mb-3">
+        <div class="col-md-3">
+          <label class="form-label text-success">Fundo:</label>
+          <select id="fundoSelect" class="form-select" name="gen_fundo" required>
+            <option value="">Seleccione un Fundo</option>
+            <% fundos.forEach(f => { %>
+              <option value="<%= f.id_fundo %>"><%= f.nombre_fundo %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label text-success">Campo:</label>
+          <select id="campoSelect" class="form-select" name="gen_campo" disabled required>
+            <option value="">Seleccione un Campo</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label text-success">Variedad:</label>
+          <select id="variedadSelect" class="form-select" name="gen_variedad" disabled>
+            <option value="">Seleccione una Variedad</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label text-success">Cuartel:</label>
+          <select id="cuartelSelect" class="form-select" name="gen_cuartel" disabled required>
+            <option value="">Seleccione un Cuartel</option>
+          </select>
+        </div>
+      </div>
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label class="form-label text-success">Horas de Riego:</label>
+          <input type="number" step="0.01" class="form-control" name="horas_riego" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label text-success">Frecuencia de Riego:</label>
+          <input type="number" step="0.01" class="form-control" name="frecuencia_riego" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label text-success">Estado Fenológico:</label>
+          <select class="form-select" name="id_estadofenologico" required>
+            <option value="">Seleccione estado</option>
+            <% estadoFenologico.forEach(estado => { %>
+              <option value="<%= estado.id_estadofenologico %>"><%= estado.nom_estadofenologico %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      
+
+      <div class="text-center">
+        <button type="submit" class="btn btn-success">Guardar Carga SFR</button>
+        <a href="/menu" class="btn btn-secondary ms-3">Volver</a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const campoSelect = document.getElementById('campoSelect');
+    const variedadSelect = document.getElementById('variedadSelect');
+    const cuartelSelect = document.getElementById('cuartelSelect');
+
+    document.getElementById('fundoSelect').addEventListener('change', async function () {
+      const idFundo = this.value;
+      campoSelect.disabled = true;
+      variedadSelect.disabled = true;
+      cuartelSelect.disabled = true;
+
+      if (idFundo) {
+        const res = await fetch(`/getCampos/${idFundo}`);
+        const campos = await res.json();
+        campoSelect.innerHTML = '<option value="">Seleccione un Campo</option>';
+        campos.forEach(c => {
+          campoSelect.innerHTML += `<option value="${c.id_campo}">${c.nombre_campo}</option>`;
+        });
+        campoSelect.disabled = false;
+      }
+    });
+
+    campoSelect.addEventListener('change', async function () {
+      const idCampo = this.value;
+      if (idCampo) {
+        const res = await fetch(`/getVariedades/${idCampo}`);
+        const variedades = await res.json();
+        variedadSelect.innerHTML = '<option value="">Seleccione una Variedad</option>';
+        variedades.forEach(v => {
+          variedadSelect.innerHTML += `<option value="${v.id_variedad}">${v.nombre_variedad}</option>`;
+        });
+        variedadSelect.disabled = false;
+      } else {
+        variedadSelect.disabled = true;
+        cuartelSelect.disabled = true;
+      }
+    });
+
+    variedadSelect.addEventListener('change', async function () {
+      const idFundo = document.getElementById('fundoSelect').value;
+      const idCampo = campoSelect.value;
+      const idVariedad = this.value;
+
+      if (idFundo && idCampo && idVariedad) {
+        const res = await fetch(`/getCuarteles/${idFundo}/${idCampo}/${idVariedad}`);
+        const cuarteles = await res.json();
+        cuartelSelect.innerHTML = '<option value="">Seleccione un Cuartel</option>';
+        cuarteles.forEach(q => {
+          cuartelSelect.innerHTML += `<option value="${q.id_cuartel}">${q.CODIGO}</option>`;
+        });
+        cuartelSelect.disabled = false;
+      } else {
+        cuartelSelect.disabled = true;
+      }
+    });
+  </script>
+</body>
+</html>

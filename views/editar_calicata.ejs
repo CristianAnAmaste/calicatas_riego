@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Editar Calicata</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <div class="container mt-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Editar Calicata ID: <%= calicata.id_calicata %></h5>
+        <img src="/images/LOGOATACAMAverde.png" alt="Logo Atacama" style="max-height: 50px;">
+      </div>
+
+      <div class="card-body">
+        <form method="POST" action="/calicatas/actualizar/<%= calicata.id_calicata %>">
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Fecha</label>
+              <input type="text" class="form-control" value="<%= new Date(calicata.fecha).toLocaleDateString('es-CL') %>" readonly>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Fundo</label>
+              <input type="text" class="form-control" value="<%= calicata.fundo %>" readonly>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Variedad</label>
+              <input type="text" class="form-control" value="<%= calicata.variedad %>" readonly>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Campo</label>
+              <input type="text" class="form-control" value="<%= calicata.campo %>" readonly>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Cuartel</label>
+              <input type="text" class="form-control" value="<%= calicata.cuartel %>" readonly>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Hilera</label>
+              <input type="text" name="hilera" class="form-control" value="<%= calicata.hilera %>">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Planta</label>
+              <input type="text" name="numplanta" class="form-control" value="<%= calicata.numplanta %>">
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label">pH Agua de Riego</label>
+              <input type="number" step="0.01" name="ph_agua" class="form-control" value="<%= calicata.ph %>">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Conductividad Agua de Riego</label>
+              <input type="number" step="0.01" name="ce_agua" class="form-control" value="<%= calicata.conductividad_agua %>">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Observaciones</label>
+            <textarea name="observaciones" class="form-control" rows="3"><%= calicata.observaciones || '' %></textarea>
+          </div>
+
+          <% const agrupado = {}; datos.forEach(d => { if (!agrupado[d.rango_profundidad]) agrupado[d.rango_profundidad] = []; agrupado[d.rango_profundidad].push(d); }); const orden = ["020", "2040", "4060", "6080"]; %>
+
+          <h5 class="text-success mt-4">Humedad (%)</h5>
+          <div class="table-responsive mb-4">
+            <table class="table table-bordered table-sm">
+              <thead class="table-success">
+                <tr>
+                  <th>Profundidad</th><th>OLR</th><th>PLT</th><th>LLR</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% orden.forEach(p => { %>
+                <tr>
+                  <td><%= p.replace(/(\d{2})(\d{2})/, '$1-$2') %></td>
+                  <% ["OLR", "PLT", "LLR"].forEach(lado => {
+                    const dato = agrupado[p]?.find(d => d.nombre_lado === lado);
+                %>
+                  <td><input type="number" step="0.01" name="datos[<%= dato?.id_dato %>][humedad]" value="<%= dato?.humedad ?? '' %>" class="form-control form-control-sm"></td>
+                  <% }) %>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <h5 class="text-success">pH</h5>
+          <div class="table-responsive mb-4">
+            <table class="table table-bordered table-sm">
+              <thead class="table-success">
+                <tr>
+                  <th>Profundidad</th><th>OLR</th><th>PLT</th><th>LLR</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% orden.forEach(p => { %>
+                <tr>
+                  <td><%= p.replace(/(\d{2})(\d{2})/, '$1-$2') %></td>
+                  <% ["OLR", "PLT", "LLR"].forEach(lado => {
+                    const dato = agrupado[p]?.find(d => d.nombre_lado === lado);
+                %>
+                  <td><input type="number" step="0.01" name="datos[<%= dato?.id_dato %>][ph]" value="<%= dato?.ph ?? '' %>" class="form-control form-control-sm"></td>
+                  <% }) %>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <h5 class="text-success">Conductividad Eléctrica</h5>
+          <div class="table-responsive mb-4">
+            <table class="table table-bordered table-sm">
+              <thead class="table-success">
+                <tr>
+                  <th>Profundidad</th><th>OLR</th><th>PLT</th><th>LLR</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% orden.forEach(p => { %>
+                <tr>
+                  <td><%= p.replace(/(\d{2})(\d{2})/, '$1-$2') %></td>
+                  <% ["OLR", "PLT", "LLR"].forEach(lado => {
+                    const dato = agrupado[p]?.find(d => d.nombre_lado === lado);
+                %>
+                  <td>
+                    <input type="number" step="0.01" name="datos[<%= dato?.id_dato %>][conductividad]" value="<%= dato?.conductividad_electrica ?? '' %>" class="form-control form-control-sm">
+                    <input type="hidden" name="datos[<%= dato?.id_dato %>][id_dato]" value="<%= dato?.id_dato %>">
+                  </td>
+                  <% }) %>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex justify-content-between mt-4">
+            <a href="/calicatas/control" class="btn btn-secondary">Volver</a>
+            <button type="submit" class="btn btn-success">Actualizar Calicata</button>
+          </div>
+        </form>
+
+        <div class="d-flex justify-content-end mt-3">
+          <form method="POST" action="/calicatas/control/eliminar/<%= calicata.id_calicata %>" onsubmit="return confirm('¿Estás seguro de eliminar esta calicata?');">
+            <button type="submit" class="btn btn-danger">Eliminar Calicata</button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+
+

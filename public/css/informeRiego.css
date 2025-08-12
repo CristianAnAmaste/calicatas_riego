@@ -1,0 +1,117 @@
+/*  Contenedor principal que define el ancho */
+.content-wrapper {
+  width: 95%;
+  max-width: 1600px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* HEADER */
+.header-bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  background-color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  padding: 10px 20px;
+  margin: 20px 0 10px 0;
+  box-sizing: border-box;
+}
+
+/*  Logo en la izquierda */
+.logo-container {
+  flex: 0 0 120px; /* Reserva 120px para el logo */
+  display: flex;
+  align-items: center;
+}
+
+.logo-container img {
+  height: 60px;
+  width: auto;
+}
+
+/*  Título realmente centrado */
+.header-title {
+  font-size: 2rem;
+  color: #2e7d32;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
+}
+
+/*  Iframe wrapper sin duplicar */
+.iframe-wrapper {
+  background-color: #ffffff;
+  padding: 10px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/*  Iframe ocupa alto */
+.iframe-wrapper iframe {
+  width: 100%;
+  height: 85vh;
+  border: none;
+  border-radius: 8px;
+}
+
+/* Botón volver */
+.volver-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* General */
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #f4f6f8;
+  margin: 0;
+  padding: 0;
+  color: #333;
+}
+
+h2, .header-title {
+  font-weight: 600;
+  font-size: 2rem;
+  color: #2e7d32;
+  text-align: center;
+}
+
+.btn-volver {
+  font-family: 'Poppins', sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .logo-container img {
+    height: 50px;
+  }
+
+  .header-title {
+    font-size: 1.6rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .logo-container img {
+    height: 40px;
+  }
+
+  .header-title {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .logo-container img {
+    height: 32px;
+  }
+
+  .header-title {
+    font-size: 1.2rem;
+  }
+}

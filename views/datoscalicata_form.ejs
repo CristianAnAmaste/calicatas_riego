@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title><%= campo %> - <%= sector %> - <%= cuartel %> - <%= fecha %></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <div class="container mt-5">
+    <div class="card border border-success shadow-sm">
+      <div class="card-header bg-success text-white">
+        <h2 class="mb-0 text-center"><%= campo %> - <%= sector %> - <%= cuartel  %> - <%= fecha %></h2>
+      </div>
+      <div class="card-body">
+
+        <form id="calicataForm" action="/calicatas/insertDatosCalicata" method="POST">
+          <input type="hidden" name="id_calicata" value="<%= id_calicata %>">
+
+          <% const profundidades = {'020': '00-20', '2040': '20-40', '4060': '40-60', '6080': '60-80'}; %>
+          <% const lados = ['OLR', 'PLT', 'LLR']; %>
+
+          <% Object.entries(profundidades).sort((a, b) => a[0] - b[0]).forEach(([profundidadBD, profundidadTexto]) => { %>
+            <div class="mt-5">
+              <h5 class="text-success mb-3">Profundidad <%= profundidadTexto %></h5>
+              <table class="table table-bordered table-sm">
+                <thead class="table-success">
+                  <tr>
+                    <% lados.forEach(lado => { %>
+                      <th class="text-center"><%= lado %></th>
+                    <% }); %>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% ['humedad', 'ph', 'conductividad_electrica'].forEach(param => { %>
+                    <tr>
+                      <% lados.forEach(lado => { %>
+                        <td>
+                          <input type="text" 
+                                 class="form-control form-control-sm" 
+                                 name="datos[<%= profundidadBD %>][<%= lado %>][<%= param %>]" 
+                                 placeholder="<%= param.charAt(0) + param.slice(1) %> <%= lado %>">
+                        </td>
+                      <% }); %>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% }); %>
+          <div class="text-center mt-4">
+            <button type="submit" class="btn btn-success">Guardar Datos de Calicata</button>
+            <a href="/form" class="btn btn-outline-success ms-2">Volver al Formulario</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Validación y control de inputs -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const form = document.getElementById("calicataForm");
+
+      document.querySelectorAll("input[type='text']").forEach(input => {
+        input.addEventListener("input", function () {
+          this.value = this.value.replace(/[^0-9.]/g, '');
+        });
+
+        input.addEventListener("blur", function () {
+          if (this.value.trim() === "") this.value = "0";
+        });
+      });
+
+      form.addEventListener("submit", function (event) {
+        let isValid = true;
+        let errorMessages = [];
+
+        document.querySelectorAll("input[type='text']").forEach(input => {
+          if (isNaN(input.value.trim())) {
+            isValid = false;
+            errorMessages.push(`⚠️ El campo "${input.placeholder}" debe contener solo números.`);
+          }
+        });
+
+        if (!isValid) {
+          event.preventDefault();
+          alert("⚠️ Error en la entrada de datos:\n" + errorMessages.join("\n"));
+        }
+      });
+
+      form.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const fields = Array.from(form.querySelectorAll("input, button, select, textarea"));
+          const currentIndex = fields.indexOf(document.activeElement);
+          if (currentIndex >= 0 && currentIndex < fields.length - 1) {
+            fields[currentIndex + 1].focus();
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

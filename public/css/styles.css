@@ -1,0 +1,399 @@
+body {
+    background-color: #f0f4f7; /* Azul claro para el fondo */
+}
+
+h1 {
+    color: #2e7d32; /* Verde oscuro */
+    text-align: center;
+}
+
+.form-label {
+    color: #1565c0; /* Azul oscuro */
+}
+
+.btn-primary {
+    background-color: #2e7d32; /* Verde oscuro */
+    border-color: #2e7d32;
+    
+}
+
+.btn-primary:hover {
+    background-color: #1b5e20; /* Verde más oscuro al pasar el mouse */
+    border-color: #1b5e20;
+    
+}
+
+.form-container {
+    background-color: #ffffff; /* Fondo blanco para el formulario */
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    max-width: 600px;
+    margin: 20px auto;
+}
+
+/* Contenedor de botones principales */
+.button-container {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+/* Botón Reporte General */
+.custom-report-btn {
+    background-color: #17a2b8 !important; /* Celeste */
+    color: white !important;
+    font-weight: bold;
+    border: none;
+    padding: 12px 24px;
+    text-transform: uppercase;
+    transition: background 0.3s ease;
+}
+
+.custom-report-btn:hover {
+    background-color: #138496 !important; /* Un poco más oscuro en hover */
+}
+
+/* Contenedor de botón Cerrar Sesión */
+.logout-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 25px;
+}
+
+/* Botón de Cerrar Sesión */
+.custom-logout-btn {
+    background-color: #dc3545 !important; /* Rojo */
+    color: white !important;
+    font-weight: bold;
+    border: none;
+    padding: 12px 24px;
+    transition: background 0.3s ease;
+}
+
+.custom-logout-btn:hover {
+    background-color: #c82333 !important; /* Un poco más oscuro en hover */
+}
+
+
+/* Estilo para centrar y destacar la sección de control */
+.control-wrapper {
+    max-width: 700px;
+    margin: auto;
+  }
+  
+  .control-form {
+    background-color: #e9f9ec;
+    border-left: 5px solid #28a745;
+  }
+
+  /* Quitar flechas de inputs type="number" en todos los navegadores */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* ✅ Estilo general del contenedor */
+.container-control {
+    max-width: 600px;
+    margin: 50px auto;
+    background-color: #e8f5e9; /* Verde claro */
+    border: 1px solid #a5d6a7; /* Borde verde suave */
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 4px 12px rgba(0, 128, 0, 0.1);
+  }
+  
+  /* ✅ Títulos */
+  .container-control h2 {
+    color: #2e7d32;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  
+  /* ✅ Input y botón alineados */
+  .form-busqueda {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  
+  /* ✅ Input de ID sin flechas */
+  input[type=number] {
+    -moz-appearance: textfield;
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 10px;
+    border: 1px solid #a5d6a7;
+    border-radius: 6px;
+    outline: none;
+    width: 200px;
+    font-size: 16px;
+    background-color: #f1f8e9;
+    color: #2e7d32;
+  }
+  
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  
+  /* ✅ Botón buscar */
+  .btn-buscar {
+    background-color: #66bb6a;
+    color: white;
+    font-weight: bold;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    transition: 0.2s;
+  }
+  
+  .btn-buscar:hover {
+    background-color: #43a047;
+  }
+  
+  /* ✅ Tarjeta de resultado */
+.resultado-card {
+  background-color: #e8f5e9; /* verde claro armónico */
+  border: 1px solid #a5d6a7;
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 20px;
+  box-shadow: 0 2px 6px rgba(0, 128, 0, 0.05);
+  color: #2e7d32;
+}
+
+  
+  /* ✅ Botones dentro de la tarjeta */
+  .resultado-card .btn {
+    border-radius: 6px;
+  }
+  
+  .resultado-card .btn-warning {
+    background-color: #fbc02d;
+    border: none;
+    color: black;
+  }
+  
+  .resultado-card .btn-danger {
+    background-color: #e53935;
+    border: none;
+    color: white;
+  }
+
+  .btn-volver {
+    background-color: #4CAF50;
+    color: white;
+    font-weight: bold;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 5px;
+    text-decoration: none;
+  }
+  
+  .btn-volver:hover {
+    background-color: #449d48;
+    color: #fff;
+  }
+
+.label-title {
+  font-weight: 600;
+  color: #2e7d32;
+  margin-bottom: 0.2rem;
+}
+
+.value-text {
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.section-divider {
+  border-top: 1px solid #ccc;
+  margin: 1.5rem 0;
+}
+
+.tabla-datos th,
+.tabla-datos td {
+  padding: 0.35rem 0.5rem !important;
+  font-size: 0.875rem;
+}
+
+.tabla-datos th {
+  background-color: #c8e6c9;
+  text-align: center;
+}
+
+.tabla-datos td {
+  text-align: center;
+}
+
+.control-calicata-wrapper {
+  max-width: 700px;
+  background-color: #f0fdf5;
+}
+
+.page-wrapper {
+  min-height: 100vh; /* altura completa */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background-color: #f0fdf5; /* o el fondo que estés usando */
+}
+.control-wrapper {
+  max-width: 700px;
+  margin: auto;
+  background-color: #f1f8f4;
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid #c8e6c9;
+  box-shadow: 0 4px 12px rgba(0, 128, 0, 0.1);
+}
+
+.control-wrapper h2 {
+  color: #2e7d32;
+  font-weight: bold;
+}
+
+.form-control,
+.form-select {
+  background-color: #f8fdf8;
+  border-color: #a5d6a7;
+  color: #2e7d32;
+}
+
+.btn-buscar {
+  background-color: #66bb6a;
+  color: white;
+  font-weight: bold;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  transition: 0.2s;
+}
+
+.btn-buscar:hover {
+  background-color: #43a047;
+}
+
+.resultado-card {
+  background-color: #e8f5e9;
+  border: 1px solid #a5d6a7;
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 20px;
+  color: #2e7d32;
+}
+
+.resultado-card .btn {
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.btn-editar {
+  background-color: #81c784;
+  color: #1b5e20;
+}
+
+.btn-editar:hover {
+  background-color: #66bb6a;
+  color: white;
+}
+
+.btn-eliminar {
+  background-color: #a5d6a7;
+  color: #2e7d32;
+}
+
+.btn-eliminar:hover {
+  background-color: #81c784;
+  color: white;
+}
+
+.btn-volver {
+  background-color: #4caf50;
+  color: white;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+}
+
+.btn-volver:hover {
+  background-color: #388e3c;
+  color: white;
+}
+
+/* ===== Menú versión anterior (limpio) ===== */
+.app-card{ background-color:#eafaf1; border:none; border-radius:1rem; }
+.app-card--wide{ max-width:1000px; }
+.section-card{ border-radius:1rem; }
+.section-header-rounded{ border-top-left-radius:1rem; border-top-right-radius:1rem; }
+.btn-tile{ min-height:56px; display:flex; align-items:center; gap:.5rem; justify-content:center; }
+/* Evitar quiebres raros en pantallas grandes */
+@media (min-width: 992px){ .section-card .btn{ white-space:nowrap; } }
+
+
+.registro-plagas { max-width: 920px; }
+.logo-brand { max-width: 220px; height: auto; }
+
+
+/* Alineación y altura uniforme de inputs en filas */
+.uniform-input {
+  height: 44px;              /* misma altura para input y select */
+  line-height: 44px;         /* ayuda en algunos navegadores */
+}
+
+/* Normaliza el date en Chrome/Edge para que no “salte” */
+input[type="date"].uniform-input {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+
+/* Evita que las columnas se “descuelguen” si la label ocupa 2 líneas */
+.card-body .row.g-3.align-items-end > [class*="col-"] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* (Opcional) mismo tamaño de fuente en selects/inputs */
+.uniform-input,
+.form-select.uniform-input {
+  font-size: 0.95rem;
+}
+
+
+.measure-input {
+  height: 36px;
+  text-align: right;
+}
+
+/* ===== Matriz 3x4 Chanchitos ===== */
+.matrix-3x4 .table thead th {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.matrix-3x4 .table th,
+.matrix-3x4 .table td {
+  padding: .4rem .5rem !important;   /* compacta sin apretar */
+  vertical-align: middle;
+}
+
+.matrix-3x4 .matrix-input {
+  height: 36px;                       /* mismo alto en todos */
+  text-align: right;                  /* números a la derecha */
+  font-size: 0.95rem;
+}
+
+/* En pantallas muy chicas, evita que “salte” el layout */
+@media (max-width: 576px) {
+  .matrix-3x4 colgroup col { width: auto !important; }
+  .matrix-3x4 .matrix-input { height: 34px; }
+}

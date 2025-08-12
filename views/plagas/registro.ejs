@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Monitoreo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <div class="container form-container mt-5 p-4 rounded shadow-sm bg-white border border-success registro-plagas">
+
+    <!-- Logo -->
+    <img src="/images/logoatacamablanco.png" alt="Logo Atacama"
+         class="d-block mx-auto mb-3 p-2 bg-white rounded logo-brand">
+
+    <h1 class="text-center mb-2 text-success">Registro de Monitoreo</h1>
+    <p class="text-center text-muted mb-4">Completa los datos del monitoreo de plagas</p>
+
+      
+    <form id="formMonitoreo" action="#" method="POST" enctype="multipart/form-data">
+
+
+ <!-- ========= Datos generales (alineado) ========= -->
+<div class="card mb-3">
+  <div class="card-header bg-success text-white">
+    <i class="bi bi-clipboard-check me-2"></i> Datos Generales
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label text-success">Fecha de Monitoreo</label>
+        <input type="date" class="form-control uniform-input" name="fecha" id="fecha" >
+      </div>
+      <div class="col-md-4">
+        <label class="form-label text-success">Cantidad de Plantas Revisadas</label>
+        <input type="number" class="form-control uniform-input" name="numplanta" min="1" >
+      </div>
+      <div class="col-md-4">
+        <label class="form-label text-success">Estado Fenológico</label>
+        <select class="form-select uniform-input" name="estado_fenologico" >
+          <option value="">Seleccione</option>
+          <% (estadoFenologico || []).forEach(e => { %>
+            <option value="<%= e.id_estadofenologico %>"><%= e.nom_estadofenologico %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+      <!-- ========= Ubicación ========= -->
+      <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+          <i class="bi bi-geo-alt me-2"></i> Ubicación del Monitoreo
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label text-success">Fundo</label>
+              <select id="fundoSelect" class="form-select" name="fundo" >
+                <option value="">Seleccione un Fundo</option>
+                <% (fundos || []).forEach(f => { %>
+                  <!-- fallback de claves por si vienen con otros nombres -->
+                  <option value="<%= f.id_fundo || f.gen_fundo %>"><%= f.nombre_fundo || f.Nombre %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-success">Campo</label>
+              <select id="campoSelect" class="form-select" name="campo" disabled required>
+                <option value="">Seleccione un Campo</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-success">Variedad</label>
+              <select id="variedadSelect" class="form-select" name="variedad" disabled required>
+                <option value="">Seleccione una Variedad</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-success">Cuartel</label>
+              <select id="cuartelSelect" class="form-select" name="cuartel" disabled required>
+                <option value="">Seleccione un Cuartel</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========= Observaciones / Adjuntos ========= -->
+      <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">
+          <i class="bi bi-card-text me-2"></i> Observaciones y Adjuntos
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label text-success">Observaciones</label>
+            <textarea name="observaciones" class="form-control" maxlength="140" placeholder="Máx. 140 caracteres"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label text-success">Subir Imagen</label>
+            <input type="file" name="imagen" class="form-control" accept="image/*">
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden para compatibilidad si tu backend aún lo espera -->
+      <input type="hidden" name="ppmmhrs" value="0">
+
+      <!-- Botones -->
+      <div class="text-center mt-3 d-flex justify-content-center gap-3">
+        <button type="submit" class="btn btn-success">
+          <i class="bi bi-save"></i> Guardar
+        </button>
+        <a href="/menu" class="btn btn-outline-success">
+          <i class="bi bi-arrow-left-circle"></i> Volver al Menú
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+  // Fecha máxima hoy
+  document.addEventListener('DOMContentLoaded', () => {
+    const hoy = new Date().toISOString().split('T')[0];
+    const fecha = document.getElementById('fecha');
+    if (fecha) fecha.setAttribute('max', hoy);
+
+    // Redirige sin enviar nada (prototipo)
+    const form = document.getElementById('formMonitoreo');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.location.href = '/plagas/datosmonitoreo';
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Monitoreo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css"> <!-- Verifica que la ruta sea correcta -->
+</head>
+<body class="bg-light">
+  <div class="container form-container mt-5 p-4 rounded shadow-sm bg-white border border-success">
+    <img src="/images/logoatacamablanco.png" alt="Logo Atacama"
+     style="max-width: 220px; height: auto; display: block; margin: 0 auto 1rem; background: white; padding: 10px; border-radius: 8px;">
+
+
+    <h1 class="text-center mb-4 text-success">Registro de Monitoreo</h1>
+    
+    
+    <form action="calicatas/insertCalicata" method="POST" enctype="multipart/form-data">
+      <!-- Fila 1 -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">Fecha de Creación:</label>
+          <input type="date" class="form-control" name="fecha" id="fecha" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Fecha del Último Riego:</label>
+          <input type="date" class="form-control" name="fecha_ultimo_riego" id="fecha_ultimo_riego" required>
+        </div>
+      </div>
+    
+      <!-- Nueva fila: Calidad del agua -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">pH del Agua de Riego:</label>
+          <input type="number" step="0.01" class="form-control" name="ph" placeholder="Ej: 6.5">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">C.Eléctrica del Agua:</label>
+          <input type="number" step="0.01" class="form-control" name="conductividad_agua" placeholder="Ej: 1.2">
+        </div>
+      </div>
+    
+      <!-- Fila 2 -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">Fundo:</label>
+          <select id="fundoSelect" class="form-select" name="fundo" required>
+            <option value="">Seleccione un Fundo</option>
+            <% fundos.forEach(f => { %>
+              <option value="<%= f.id_fundo %>"><%= f.nombre_fundo %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Campo:</label>
+          <select id="campoSelect" class="form-select" name="campo" disabled required>
+            <option value="">Seleccione un Campo</option>
+          </select>
+        </div>
+      </div>
+    
+      <!-- Fila 3 -->
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label class="form-label text-success">Variedad:</label>
+          <select id="variedadSelect" class="form-select" name="variedad" disabled required>
+            <option value="">Seleccione una Variedad</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label text-success">Cuartel:</label>
+          <select id="cuartelSelect" class="form-select" name="cuartel" disabled required>
+            <option value="">Seleccione un Cuartel</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label text-success">Tipo Línea Riego:</label>
+          <select class="form-select" name="tipo_linea_riego" required>
+            <option value="">Seleccione un Tipo</option>
+            <option value="simple">Simple</option>
+            <option value="doble">Doble</option>
+          </select>
+        </div>
+      </div>
+      <!--este es para los tipos de suelo-->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">Tipo de Suelo:</label>
+          <select class="form-select" name="id_tiposuelo" required>
+            <option value="">Seleccione</option>
+            <% tiposuelo.forEach(t => { %>
+              <option value="<%= t.id_tiposuelo %>"><%= t.nomtiposuelo %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Nota Sistema Radicular:</label>
+          <select class="form-select" name="nota_sistema_radicular" required>
+            <option value="">Seleccione</option>
+            <option value="1">1</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2</option>
+            <option value="2.5">2.5</option>
+            <option value="3">3</option>
+            <option value="3.5">3.5</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+      </div>
+      
+      
+       <!-- Checkbox SFR y campos relacionados -->
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="sfr_medido" name="sfr_medido" value="si" onchange="toggleSFRFields()">
+          <label class="form-check-label text-success" for="sfr_medido">
+            ¿Se midió SFR?
+          </label>
+        </div>
+
+        <div id="sfrFields" style="display: none;">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-success">Conductividad del SFR (dS/m):</label>
+              <input type="number" step="0.01" class="form-control" name="conductividad_sfr" id="conductividad_sfr" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-success">pH del SFR:</label>
+              <input type="number" step="0.01" class="form-control" name="phsfr" id="phsfr" disabled>
+            </div>
+          </div>
+        </div>
+            
+      <!-- Fila 4 -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">Hilera:</label>
+          <input type="text" name="hilera" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Número de Planta:</label>
+          <input type="number" name="numplanta" class="form-control" required min="1">
+        </div>
+      </div>
+    
+      <!-- Fila 5 -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label text-success">Horas de Riego:</label>
+          <input type="number" name="horas_riego" class="form-control" required min="0" step="any">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label text-success">Riegos Semanales:</label>
+          <input type="text" name="frecuencia_riego" id="frecuencia_riego" class="form-control" required>
+        </div>
+      </div>
+    
+      <!-- Fila 6 -->
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label class="form-label text-success">Estado Fenológico:</label>
+          <select class="form-select" name="estado_fenologico" required>
+            <option value="">Seleccione</option>
+            <% estadoFenologico.forEach(e => { %>
+              <option value="<%= e.id_estadofenologico %>"><%= e.nom_estadofenologico %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label text-success">Vigor:</label>
+          <select class="form-select" name="vigor" required>
+            <option value="">Seleccione</option>
+            <% vigor.forEach(v => { %>
+              <option value="<%= v.id_vigor %>"><%= v.nombre_vigor %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label text-success">Método:</label>
+          <select class="form-select" name="metodo" required>
+            <option value="">Seleccione</option>
+            <% metodos.forEach(m => { %>
+              <option value="<%= m.id_metodo %>"><%= m.nombre_metodo %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+    
+      <input type="hidden" name="ppmmhrs" value="0">
+    
+      <div class="mb-3">
+        <label class="form-label text-success">Observaciones:</label>
+        <textarea name="observaciones" class="form-control" maxlength="140" placeholder="Máx. 140 caracteres"></textarea>
+      </div>
+    
+      <div class="mb-3">
+        <label class="form-label text-success">Subir Imagen de la Calicata:</label>
+        <input type="file" name="imagen" class="form-control" accept="image/*">
+      </div>
+    
+      <!-- Botones -->
+      <div class="text-center mt-4 d-flex justify-content-center gap-3">
+        <button type="submit" class="btn btn-success">Guardar Calicata</button>
+        <a href="/menu" class="btn btn-success">Volver al Menú</a>
+      </div>
+    </form>
+  </div>
+
+    <script>
+
+    document.getElementById('fundoSelect').addEventListener('change', async function() {
+    const idFundo = this.value;
+    if (idFundo) {
+        try {
+            console.log(`🔍 Solicitando campos para fundo ID: ${idFundo}`);
+            const response = await fetch(`/calicatas/getCampos/${idFundo}`, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Error en la respuesta del servidor (${response.status}): ${errorText}`);
+            }
+
+            const campos = await response.json();
+            console.log(`✅ Campos obtenidos:`, campos);
+
+            const campoSelect = document.getElementById('campoSelect');
+            if (!campoSelect) {
+                console.error("❌ No se encontró el elemento campoSelect en el DOM");
+                return;
+            }
+
+            campoSelect.innerHTML = '<option value="">Seleccione un Campo</option>';
+            campos.forEach(campo => {
+                const option = document.createElement('option');
+                option.value = campo.id_campo;
+                option.textContent = campo.nombre_campo;
+                campoSelect.appendChild(option);
+            });
+            campoSelect.disabled = false;
+        } catch (error) {
+            console.error('❌ Error cargando los campos:', error);
+            alert(`Hubo un problema al cargar los campos. Detalle: ${error.message}`);
+        }
+    } else {
+        document.getElementById('campoSelect').disabled = true;
+    }
+});
+
+        document.getElementById('campoSelect').addEventListener('change', async function() {
+    const idCampo = this.value;
+    if (idCampo) {
+        try {
+            console.log(`📩 Obteniendo variedades para idCampo: ${idCampo}`);
+
+            const response = await fetch(`/calicatas/getVariedades/${idCampo}`, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error(`Error en la respuesta del servidor: ${response.status}`);
+            }
+
+            const variedades = await response.json();
+            console.log('📌 Variedades obtenidas:', variedades);
+
+            const variedadSelect = document.getElementById('variedadSelect');
+            if (!variedadSelect) {
+                console.error("❌ No se encontró el combo box de variedades (id: 'variedadSelect')");
+                return;
+            }
+
+            variedadSelect.innerHTML = '<option value="">Seleccione una Variedad</option>';
+            variedades.forEach(variedad => {
+                const option = document.createElement('option');
+                option.value = variedad.id_variedad;
+                option.textContent = variedad.nombre_variedad;
+                variedadSelect.appendChild(option);
+            });
+
+            variedadSelect.disabled = variedades.length === 0;
+        } catch (error) {
+            console.error('❌ Error cargando las variedades:', error);
+            alert('Hubo un problema al cargar las variedades, intente nuevamente.');
+        }
+    } else {
+        document.getElementById('variedadSelect').innerHTML = '<option value="">Seleccione una Variedad</option>';
+        document.getElementById('variedadSelect').disabled = true;
+    }
+});
+
+        document.getElementById('variedadSelect').addEventListener('change', async function() {
+            const idFundo = document.getElementById('fundoSelect').value;
+            const idCampo = document.getElementById('campoSelect').value;
+            const idVariedad = this.value;
+
+    if (idFundo && idCampo && idVariedad) {
+        try {
+            console.log(`📩 Obteniendo cuarteles para Fundo: ${idFundo}, Campo: ${idCampo}, Variedad: ${idVariedad}`);
+
+            const response = await fetch(`/calicatas/getCuarteles/${idFundo}/${idCampo}/${idVariedad}`, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error(`Error en la respuesta del servidor: ${response.status}`);
+            }
+
+            const cuarteles = await response.json();
+            console.log('📌 Cuarteles obtenidos:', cuarteles);
+
+            // Verificar si el select existe en el DOM
+            const cuartelSelect = document.getElementById('cuartelSelect');
+            if (!cuartelSelect) {
+                console.error("❌ No se encontró el combo box de cuarteles (id: 'cuartelSelect')");
+                return;
+            }
+
+            // Limpiar y llenar opciones
+            cuartelSelect.innerHTML = '<option value="">Seleccione un Cuartel</option>';
+            
+            cuarteles.forEach(cuartel => {
+                const option = document.createElement('option');
+                option.value = cuartel.CODIGO; // revisar porque no es id_cuartel
+                option.textContent = cuartel.CODIGO; // Asegurar que muestre el nombre correcto
+
+                cuartelSelect.appendChild(option);
+            });
+
+            // Habilitar el combo box si hay datos
+            cuartelSelect.disabled = cuarteles.length === 0;
+
+        } catch (error) {
+            console.error('❌ Error cargando los cuarteles:', error);
+            alert('Hubo un problema al cargar los cuarteles, intente nuevamente.');
+        }
+    } else {
+        document.getElementById('cuartelSelect').innerHTML = '<option value="">Seleccione un Cuartel</option>';
+        document.getElementById('cuartelSelect').disabled = true;
+    }
+});
+        
+            function toggleSFRFields() {
+              const sfrCheckbox = document.getElementById("sfr_medido");
+              const sfrFields = document.getElementById("sfrFields");
+              const ceInput = document.getElementById("conductividad_sfr");
+              const phInput = document.getElementById("phsfr");
+
+              if (sfrCheckbox.checked) {
+                sfrFields.style.display = "block";
+                ceInput.disabled = false;
+                phInput.disabled = false;
+              } else {
+                sfrFields.style.display = "none";
+                ceInput.value = "";
+                phInput.value = "";
+                ceInput.disabled = true;
+                phInput.disabled = true;
+              }
+            }
+
+            document.addEventListener("DOMContentLoaded", toggleSFRFields);
+
+            document.addEventListener('DOMContentLoaded', () => {
+             const hoy = new Date();
+             const hoyStr = hoy.toISOString().split('T')[0]; // Formato YYYY-MM-DD
+
+              // Aplicar fecha máxima a ambos campos
+              document.getElementById('fecha').setAttribute('max', hoyStr);
+              document.getElementById('fecha_ultimo_riego').setAttribute('max', hoyStr);
+            });    
+
+        document.addEventListener("DOMContentLoaded", function () {
+        const frecuenciaRiegoInput = document.getElementById("frecuencia_riego");
+
+        //  Permitir solo números en el input de frecuencia de riego
+        frecuenciaRiegoInput.addEventListener("input", function () {
+            this.value = this.value.replace(/[^0-9]/g, ''); // Elimina cualquier caracter no numérico
+        });
+
+        //  Si el campo queda vacío, se reemplaza por "0" antes de enviar el formulario
+        document.querySelector("form").addEventListener("submit", function (event) {
+            if (frecuenciaRiegoInput.value.trim() === "") {
+                frecuenciaRiegoInput.value = "0";
+            }
+        });
+    });
+    </script>
+</body>
+</html>
