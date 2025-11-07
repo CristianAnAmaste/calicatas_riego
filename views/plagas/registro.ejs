@@ -19,37 +19,45 @@
     <h1 class="text-center mb-2 text-success">Registro de Monitoreo</h1>
     <p class="text-center text-muted mb-4">Completa los datos del monitoreo de plagas</p>
 
-      
-    <form id="formMonitoreo" action="#" method="POST" enctype="multipart/form-data">
-
-
- <!-- ========= Datos generales (alineado) ========= -->
-<div class="card mb-3">
-  <div class="card-header bg-success text-white">
-    <i class="bi bi-clipboard-check me-2"></i> Datos Generales
-  </div>
-  <div class="card-body">
-    <div class="row g-3 align-items-end">
-      <div class="col-md-3">
-        <label class="form-label text-success">Fecha de Monitoreo</label>
-        <input type="date" class="form-control uniform-input" name="fecha" id="fecha" >
+    <!-- ⚠️ Ahora sí posteamos al backend -->
+    <form id="formMonitoreo" action="/plagas/insert" method="POST" enctype="multipart/form-data">
+      <!-- ========= Datos generales ========= -->
+      <div class="card mb-3">
+        <div class="card-header bg-success text-white">
+          <i class="bi bi-clipboard-check me-2"></i> Datos Generales
+        </div>
+        <div class="card-body">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label text-success">Fecha de Monitoreo</label>
+              <!-- nombre que espera el backend -->
+              <input type="date" class="form-control uniform-input" name="fecha_monitoreo" id="fecha_monitoreo" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-success">Cantidad de Plantas Revisadas</label>
+              <!-- nombre que espera el backend -->
+              <input type="number" class="form-control uniform-input" name="cant_plantas" min="1" required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label text-success">Estado Fenológico</label>
+              <!-- nombre que espera el backend -->
+              <select class="form-select uniform-input" name="id_estadofenologico" required>
+                <option value="">Seleccione</option>
+                <% (estadoFenologico || []).forEach(e => { %>
+                  <option value="<%= e.id_estadofenologico %>"><%= e.nom_estadofenologico %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-success">Monitoreador</label>
+              <select id="monitoreadorSelect" class="form-select uniform-input" name="id_monitoreador" required>
+                <option value="">Seleccione un Monitoreador</option>
+                <!-- Se llena por fetch a /plagas/getMonitoreadores -->
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="col-md-4">
-        <label class="form-label text-success">Cantidad de Plantas Revisadas</label>
-        <input type="number" class="form-control uniform-input" name="numplanta" min="1" >
-      </div>
-      <div class="col-md-4">
-        <label class="form-label text-success">Estado Fenológico</label>
-        <select class="form-select uniform-input" name="estado_fenologico" >
-          <option value="">Seleccione</option>
-          <% (estadoFenologico || []).forEach(e => { %>
-            <option value="<%= e.id_estadofenologico %>"><%= e.nom_estadofenologico %></option>
-          <% }) %>
-        </select>
-      </div>
-    </div>
-  </div>
-</div>
 
       <!-- ========= Ubicación ========= -->
       <div class="card mb-4">
@@ -60,55 +68,84 @@
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label text-success">Fundo</label>
-              <select id="fundoSelect" class="form-select" name="fundo" >
+              <!-- Backend espera gen_fundo -->
+              <select id="fundoSelect" class="form-select" name="gen_fundo" required>
                 <option value="">Seleccione un Fundo</option>
                 <% (fundos || []).forEach(f => { %>
-                  <!-- fallback de claves por si vienen con otros nombres -->
-                  <option value="<%= f.id_fundo || f.gen_fundo %>"><%= f.nombre_fundo || f.Nombre %></option>
+                  <option value="<%= f.id_fundo %>"><%= f.nombre_fundo %></option>
                 <% }) %>
               </select>
             </div>
+
             <div class="col-md-6">
               <label class="form-label text-success">Campo</label>
-              <select id="campoSelect" class="form-select" name="campo" disabled required>
+              <!-- Backend espera gen_campo -->
+              <select id="campoSelect" class="form-select" name="gen_campo" disabled required>
                 <option value="">Seleccione un Campo</option>
               </select>
             </div>
 
             <div class="col-md-6">
               <label class="form-label text-success">Variedad</label>
-              <select id="variedadSelect" class="form-select" name="variedad" disabled required>
+              <!-- Backend espera gen_variedad -->
+              <select id="variedadSelect" class="form-select" name="gen_variedad" disabled required>
                 <option value="">Seleccione una Variedad</option>
               </select>
             </div>
+
             <div class="col-md-6">
               <label class="form-label text-success">Cuartel</label>
-              <select id="cuartelSelect" class="form-select" name="cuartel" disabled required>
+              <!-- Backend espera gen_cuartel -->
+              <select id="cuartelSelect" class="form-select" name="gen_cuartel" disabled required>
                 <option value="">Seleccione un Cuartel</option>
               </select>
+              <!-- Enviamos además el CODIGO visible del cuartel -->
+              <input type="hidden" id="codigo_cuartel" name="codigo_cuartel" />
             </div>
           </div>
         </div>
       </div>
 
       <!-- ========= Observaciones / Adjuntos ========= -->
-      <div class="card mb-4">
-        <div class="card-header bg-secondary text-white">
-          <i class="bi bi-card-text me-2"></i> Observaciones y Adjuntos
-        </div>
-        <div class="card-body">
-          <div class="mb-3">
-            <label class="form-label text-success">Observaciones</label>
-            <textarea name="observaciones" class="form-control" maxlength="140" placeholder="Máx. 140 caracteres"></textarea>
-          </div>
-          <div class="mb-2">
-            <label class="form-label text-success">Subir Imagen</label>
-            <input type="file" name="imagen" class="form-control" accept="image/*">
-          </div>
-        </div>
-      </div>
+<div class="card mb-4">
+  <div class="card-header bg-secondary text-white">
+    <i class="bi bi-card-text me-2"></i> Observaciones y Adjuntos
+  </div>
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label text-success">Observaciones</label>
+      <textarea name="observaciones"
+                class="form-control"
+                maxlength="420"
+                rows="4"
+                placeholder="Máx. 420 caracteres"></textarea>
+      <small class="form-text text-muted"><span id="obsCount">0</span>/420</small>
+    </div>
 
-      <!-- Hidden para compatibilidad si tu backend aún lo espera -->
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label text-success">Imagen 1</label>
+        <!-- antes: name="imagen" -->
+        <input type="file" name="imagen" class="form-control" accept="image/*">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label text-success">Imagen 2</label>
+        <input type="file" name="seg_imagen" class="form-control" accept="image/*">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label text-success">Imagen 3</label>
+        <input type="file" name="terc_imagen" class="form-control" accept="image/*">
+      </div>
+    </div>
+
+    <small class="text-muted d-block mt-2">
+      Formatos: JPG/PNG. Máx. 5MB por imagen.
+    </small>
+  </div>
+</div>
+
+      <!-- (opcional, legacy) -->
+      <input type="hidden" name="sdp" value="">
       <input type="hidden" name="ppmmhrs" value="0">
 
       <!-- Botones -->
@@ -127,17 +164,136 @@
   // Fecha máxima hoy
   document.addEventListener('DOMContentLoaded', () => {
     const hoy = new Date().toISOString().split('T')[0];
-    const fecha = document.getElementById('fecha');
+    const fecha = document.getElementById('fecha_monitoreo');
     if (fecha) fecha.setAttribute('max', hoy);
+  });
 
-    // Redirige sin enviar nada (prototipo)
-    const form = document.getElementById('formMonitoreo');
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      window.location.href = '/plagas/datosmonitoreo';
+  // ===============================
+  // Selects dependientes (id_* / nombre_*) del backend JSON
+  // ===============================
+  document.addEventListener('DOMContentLoaded', () => {
+    const fundoSel    = document.getElementById('fundoSelect');
+    const campoSel    = document.getElementById('campoSelect');
+    const variedadSel = document.getElementById('variedadSelect');
+    const cuartelSel  = document.getElementById('cuartelSelect');
+    const moniSel     = document.getElementById('monitoreadorSelect');
+    const codigoCuartelHidden = document.getElementById('codigo_cuartel');
+
+    // Helper para llenar selects
+    function fillSelect(select, rows, valueKey, labelKey, placeholder) {
+      select.innerHTML = `<option value="">${placeholder}</option>`;
+      (rows || []).forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r[valueKey];     // el value es el ID real
+        opt.textContent = r[labelKey]; // la etiqueta visible
+        select.appendChild(opt);
+      });
+      select.disabled = !rows || rows.length === 0;
+    }
+
+        // 🔹 Cargar Monitoreadores al abrir
+    (async () => {
+      try {
+        const res = await fetch('/plagas/getMonitoreadores', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(await res.text());
+        const rows = await res.json(); // [{id_monitoreador, nombre_monitoreador}]
+        fillSelect(moniSel, rows, 'id_monitoreador', 'nombre_monitoreador', 'Seleccione un Monitoreador');
+      } catch (err) {
+        console.error('getMonitoreadores error:', err);
+        alert('No se pudieron cargar los monitoreadores.');
+      }
+    })();
+
+    // Reset en cascada
+    function resetDownstream(from) {
+      if (from === 'fundo') {
+        fillSelect(campoSel,    [], 'id_campo',   'nombre_campo',   'Seleccione un Campo');
+        fillSelect(variedadSel, [], 'id_variedad','nombre_variedad','Seleccione una Variedad');
+        fillSelect(cuartelSel,  [], 'id_cuartel', 'CODIGO',         'Seleccione un Cuartel');
+        codigoCuartelHidden.value = '';
+      }
+      if (from === 'campo') {
+        fillSelect(variedadSel, [], 'id_variedad','nombre_variedad','Seleccione una Variedad');
+        fillSelect(cuartelSel,  [], 'id_cuartel', 'CODIGO',         'Seleccione un Cuartel');
+        codigoCuartelHidden.value = '';
+      }
+      if (from === 'variedad') {
+        fillSelect(cuartelSel,  [], 'id_cuartel', 'CODIGO',         'Seleccione un Cuartel');
+        codigoCuartelHidden.value = '';
+      }
+    }
+
+    // 1) Fundo -> Campos
+    fundoSel.addEventListener('change', async () => {
+      const f = parseInt(fundoSel.value, 10);
+      resetDownstream('fundo');
+      if (!f) return;
+
+      try {
+        const res = await fetch(`/plagas/getCampos/${f}`, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(await res.text());
+        const rows = await res.json(); // [{ id_campo, nombre_campo }]
+        fillSelect(campoSel, rows, 'id_campo', 'nombre_campo', 'Seleccione un Campo');
+      } catch (err) {
+        console.error('getCampos error:', err);
+        alert('No se pudieron cargar los campos.');
+      }
+    });
+
+    // 2) Campo -> Variedades
+    campoSel.addEventListener('change', async () => {
+      const c = parseInt(campoSel.value, 10);
+      resetDownstream('campo');
+      if (!c) return;
+
+      try {
+        const res = await fetch(`/plagas/getVariedades/${c}`, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(await res.text());
+        const rows = await res.json(); // [{ id_variedad, nombre_variedad }]
+        fillSelect(variedadSel, rows, 'id_variedad', 'nombre_variedad', 'Seleccione una Variedad');
+      } catch (err) {
+        console.error('getVariedades error:', err);
+        alert('No se pudieron cargar las variedades.');
+      }
+    });
+
+    // 3) Variedad -> Cuarteles (requiere Fundo + Campo + Variedad)
+    variedadSel.addEventListener('change', async () => {
+      const f = parseInt(fundoSel.value, 10);
+      const c = parseInt(campoSel.value, 10);
+      const v = parseInt(variedadSel.value, 10);
+      resetDownstream('variedad');
+      if (!f || !c || !v) return;
+
+      try {
+        const res = await fetch(`/plagas/getCuarteles/${f}/${c}/${v}`, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(await res.text());
+        const rows = await res.json(); // [{ id_cuartel, CODIGO }]
+        fillSelect(cuartelSel, rows, 'id_cuartel', 'CODIGO', 'Seleccione un Cuartel');
+      } catch (err) {
+        console.error('getCuarteles error:', err);
+        alert('No se pudieron cargar los cuarteles.');
+      }
+    });
+
+    // 4) Guardamos el CODIGO visible del cuartel en un hidden (codigo_cuartel)
+    cuartelSel.addEventListener('change', () => {
+      const opt = cuartelSel.selectedOptions[0];
+      codigoCuartelHidden.value = opt ? opt.textContent : '';
     });
   });
-</script>
+
+  // ===============================
+  // Contador de caracteres en Observaciones (máx. 420)
+  // ===============================
+  document.addEventListener('DOMContentLoaded', () => {
+    const obs = document.querySelector('textarea[name="observaciones"]');
+    const counter = document.getElementById('obsCount');
+    const update = () => counter && (counter.textContent = obs.value.length);
+    if (obs) { update(); obs.addEventListener('input', update); }
+  });
+  </script>
 
 </body>
 </html>
+

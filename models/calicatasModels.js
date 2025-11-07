@@ -106,7 +106,9 @@ async function getCuarteles(idFundo, idCampo, idVariedad) {
 
 async function getTipoSuelo() {
   try {
-    const result = await pool.query('SELECT id_tiposuelo, nomtiposuelo FROM TipoSuelo');
+    const pool = await poolPromise;                  
+    const result = await pool.request()
+      .query('SELECT id_tiposuelo, nomtiposuelo FROM TipoSuelo');
     return result.recordset;
   } catch (error) {
     console.error('❌ Error al obtener tipos de suelo:', error);

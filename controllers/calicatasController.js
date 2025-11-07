@@ -1,37 +1,59 @@
+// controllers/calicatasController.js
 const calicatasModel = require('../models/calicatasModels');
-const db = require('../db'); // Tu conexión a la base de datos
 const multer = require('multer');
-const sfrModel = require('../models/sfrModels'); // Ajusta la ruta si es diferente
+const sfrModel = require('../models/sfrModels'); // si lo usas para insertar SFR
 
+// Multer (si subes imagen en el formulario)
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+});
 
-// Mostrar el formulario
+// =============================
+// VISTA: Formulario de Calicatas
+// =============================
 async function showForm(req, res) {
   try {
-    const campos = await calicatasModel.getCampos();
-    const variedades = await calicatasModel.getVariedades();
-    const vigor = await calicatasModel.getVigor();
-    const estadoFenologico = await calicatasModel.getEstadoFenologico();
-    const metodos = await calicatasModel.getMetodos();
-    const tiposuelo = await calicatasModel.getTipoSuelo();
+    const [
+      fundos,
+      vigor,
+      estadoFenologico,
+      metodos,
+      tiposuelo
+    ] = await Promise.all([
+      calicatasModel.getFundos(),
+      calicatasModel.getVigor(),
+      calicatasModel.getEstadoFenologico(),
+      calicatasModel.getMetodos(),
+      calicatasModel.getTipoSuelo()
+    ]);
 
-    res.render('form', { campos, variedades, vigor, estadoFenologico, metodos, tiposuelo });
+    // En el primer render los combos dependientes van vacíos
+    res.render('form', {
+      usuario: req.session?.usuario || req.user || null,
+      fundos,
+      vigor,
+      estadoFenologico,
+      metodos,
+      tiposuelo,
+      campos: [],
+      variedades: [],
+      cuarteles: []
+    });
   } catch (err) {
     console.error('Error cargando el formulario:', err);
     res.status(500).send('Error cargando el formulario');
   }
 }
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 } // Limitar a 5 MB
-});
+// =============================
+// JSON: Selects dependientes
+// =============================
 
-// Obtener todos los campos
+// 1) Fundos (si lo necesitas vía JSON; si no, puedes no usarlo)
 async function getFundos(req, res) {
   try {
-    console.log('🟢 Entrando en getFundos() en el controlador');
     const fundos = await calicatasModel.getFundos();
-    console.log('✅ Fundos obtenidos:', fundos);  // DEBUG
     res.json(fundos);
   } catch (err) {
     console.error('Error fetching fundos:', err);
@@ -39,14 +61,12 @@ async function getFundos(req, res) {
   }
 }
 
-// Obtener sectores por id de campo
+// 2) Campos por Fundo
 async function getCampos(req, res) {
   try {
-    console.log('Solicitud para obtener campos con idFundo:', req.params.idFundo);
     const idFundo = req.params.idFundo;
-    if (!idFundo) {
-      return res.status(400).send('Fundo no proporcionado');
-    }
+    if (!idFundo) return res.status(400).send('Fundo no proporcionado');
+
     const campos = await calicatasModel.getCampos(idFundo);
     res.json(campos);
   } catch (error) {
@@ -55,14 +75,29 @@ async function getCampos(req, res) {
   }
 }
 
-// Obtener cuarteles por sector
+// 3) Variedades por Campo
+async function getVariedadesPorCampo(req, res) {
+  try {
+    const idCampo = req.params.idCampo;
+    if (!idCampo) return res.status(400).send('Campo no proporcionado');
+
+    const variedades = await calicatasModel.getVariedadesPorCampo(idCampo);
+    res.json(variedades);
+  } catch (err) {
+    console.error('Error obteniendo variedades:', err);
+    res.status(500).send('Error obteniendo variedades');
+  }
+}
+
+// 4) Cuarteles por Fundo + Campo + Variedad
 async function getCuarteles(req, res) {
   try {
-    const idSector = req.params.idSector;
-    if (!idSector) {
-      return res.status(400).send('Sector no proporcionado');
+    const { idFundo, idCampo, idVariedad } = req.params;
+    if (!idFundo || !idCampo || !idVariedad) {
+      return res.status(400).send('Parámetros insuficientes (fundo, campo, variedad)');
     }
-    const cuarteles = await calicatasModel.getCuarteles(idSector);
+
+    const cuarteles = await calicatasModel.getCuarteles(idFundo, idCampo, idVariedad);
     res.json(cuarteles);
   } catch (error) {
     console.error('Error obteniendo cuarteles:', error);
@@ -70,17 +105,7 @@ async function getCuarteles(req, res) {
   }
 }
 
-// Obtener todas las variedades de uva
-async function getVariedades(req, res) {
-  try {
-    const variedades = await calicatasModel.getVariedades();
-    res.json(variedades);
-  } catch (err) {
-    console.error('Error fetching variedades:', err);
-    res.status(500).send('Error fetching variedades');
-  }
-}
-
+// (Catálogos sueltos si los pides vía AJAX)
 async function getVigor(req, res) {
   try {
     const vigor = await calicatasModel.getVigor();
@@ -108,18 +133,19 @@ async function getMetodos(req, res) {
   }
 }
 
-
-// Insertar una nueva calicata
+// =============================
+// INSERT: Cabecera de Calicata
+// =============================
 async function insertCalicata(req, res) {
   try {
-    console.log("📩 Datos del formulario recibidos:", req.body);
+    console.log('📩 Datos del formulario recibidos:', req.body);
 
     const {
       fecha,
       fundo,
       campo,
       variedad,
-      cuartel,
+      cuartel,                // código visible del cuartel (no id)
       fecha_ultimo_riego,
       horas_riego,
       frecuencia_riego,
@@ -135,23 +161,27 @@ async function insertCalicata(req, res) {
       conductividad_agua,
       phsfr,
       conductividad_sfr,
-      sfr_medido, // checkbox: solo llega si se marcó
-      id_tiposuelo, //nuevo para el suelo
+      sfr_medido,             // 'si' si marcado
+      id_tiposuelo,
       nota_sistema_radicular
     } = req.body;
 
-    if (!req.user || !req.user.id) {
-      throw new Error("⚠️ Usuario no autenticado.");
+    const id_usuario =
+      (req.user && req.user.id) ||
+      (req.session?.usuario && req.session.usuario.id);
+
+    if (!id_usuario) {
+      throw new Error('⚠️ Usuario no autenticado.');
     }
 
-    const id_usuario = req.user.id;
     const sfrSi = sfr_medido === 'si';
 
+    // Obtener ID real del cuartel desde código
     const cuartelData = await calicatasModel.getCuartelId({
       gen_fundo: fundo,
       gen_campo: campo,
       gen_variedad: variedad,
-      codigo: cuartel
+      codigo: cuartel,
     });
 
     if (!cuartelData || !cuartelData.id_cuartel) {
@@ -185,16 +215,18 @@ async function insertCalicata(req, res) {
       sfr_medido: sfrSi ? 'si' : 'no',
       phsfr: sfrSi ? parseFloat(phsfr) || 0 : 0,
       conductividad_sfr: sfrSi ? parseFloat(conductividad_sfr) || 0 : 0,
-      id_tiposuelo: parseInt(id_tiposuelo) || null, // se agrega a insertar calicata
-      nota_sistema_radicular: parseFloat(nota_sistema_radicular) || null //nota sistema radicular
+      id_tiposuelo: parseInt(id_tiposuelo) || null,
+      nota_sistema_radicular: parseFloat(nota_sistema_radicular) || null,
     });
 
     if (!result?.recordset?.length) {
-      throw new Error("⚠️ No se pudo insertar la calicata.");
+      throw new Error('⚠️ No se pudo insertar la calicata.');
     }
 
     const id_calicata = result.recordset[0].id_calicata;
     console.log(`✅ Calicata insertada con éxito: ID ${id_calicata}`);
+
+    // Guardado opcional en tabla SFR
     if (sfrSi) {
       try {
         await sfrModel.insertarSFR({
@@ -210,17 +242,14 @@ async function insertCalicata(req, res) {
           gen_fundo: parseInt(fundo),
           gen_campo: parseInt(campo),
           gen_variedad: parseInt(variedad),
-          gen_cuartel: parseInt(id_cuartel), // ya tienes el ID real aquí
-          id_usuario
+          gen_cuartel: parseInt(id_cuartel),
+          id_usuario,
         });
-        console.log("✅ SFR insertado correctamente en DatosSFR");
+        console.log('✅ SFR insertado correctamente en DatosSFR');
       } catch (sfrErr) {
-        console.error("❌ Error al insertar datos SFR:", sfrErr);
-        // Si quieres que el proceso continúe aunque falle, no lances error
+        console.error('❌ Error al insertar datos SFR:', sfrErr);
       }
     }
-    
-
 
     res.redirect(`/calicatas/datos/${id_calicata}`);
   } catch (err) {
@@ -229,18 +258,17 @@ async function insertCalicata(req, res) {
   }
 }
 
-// INSERTAR EL LOGO DE LA EMPRESA
-
+// =============================
+// Reporte general (logo + filtros)
+// =============================
 async function showReporteGeneral(req, res) {
   try {
     const logoBase64 = await calicatasModel.getLogoBase64();
-
-    // Carga tus datos habituales para el filtro
-    const fundos = await calicatasModel.getFundos(); // o tu lógica
+    const fundos = await calicatasModel.getFundos();
 
     res.render('reporte_general', {
       logoBase64,
-      fundos
+      fundos,
     });
   } catch (err) {
     console.error('❌ Error al cargar el reporte general:', err);
@@ -248,33 +276,27 @@ async function showReporteGeneral(req, res) {
   }
 }
 
-
-// Insertar los datos de calicata en la base de datos
+// =============================
+// INSERT: Detalle de Calicata
+// =============================
 async function insertDatosCalicata(req, res) {
   try {
-    console.log("📩 Datos recibidos en insertDatosCalicata:", JSON.stringify(req.body, null, 2));
+    console.log('📩 Datos recibidos en insertDatosCalicata:', JSON.stringify(req.body, null, 2));
 
     const { id_calicata, datos } = req.body;
+    if (!id_calicata) throw new Error('ID de calicata no proporcionado.');
 
-    if (!id_calicata) {
-      throw new Error("ID de calicata no proporcionado.");
-    }
-
-    // Verificar si ya existen datos en la tabla DatosCalicata para este id_calicata
     const registrosExistentes = await calicatasModel.countDatosCalicata(id_calicata);
-
     if (registrosExistentes > 0) {
       console.warn(`⚠️ Los datos para la calicata ${id_calicata} ya existen. No se insertarán nuevamente.`);
       return res.redirect(`/confirmacion/${id_calicata}`);
     }
 
-    let datosAInsertar = [];
+    const datosAInsertar = [];
+    const idsLados = {};
+    const idsProfundidades = {};
 
-    // Obtener todos los IDs de lado y profundidad antes de iterar
-    let idsLados = {};
-    let idsProfundidades = {};
-
-    for (let profundidad in datos) {
+    for (const profundidad in datos) {
       if (!(profundidad in idsProfundidades)) {
         idsProfundidades[profundidad] = await calicatasModel.getIdProfundidadByRango(profundidad);
         if (!idsProfundidades[profundidad]) {
@@ -283,7 +305,7 @@ async function insertDatosCalicata(req, res) {
         }
       }
 
-      for (let lado in datos[profundidad]) {
+      for (const lado in datos[profundidad]) {
         if (!(lado in idsLados)) {
           idsLados[lado] = await calicatasModel.getIdLadoByNombre(lado);
           if (!idsLados[lado]) {
@@ -294,7 +316,8 @@ async function insertDatosCalicata(req, res) {
 
         const humedad = parseFloat(datos[profundidad][lado]['humedad']) || 0;
         const ph = parseFloat(datos[profundidad][lado]['ph']) || 0;
-        const conductividad_electrica = parseFloat(datos[profundidad][lado]['conductividad_electrica']) || 0;
+        const conductividad_electrica =
+          parseFloat(datos[profundidad][lado]['conductividad_electrica']) || 0;
 
         datosAInsertar.push({
           id_calicata,
@@ -302,7 +325,7 @@ async function insertDatosCalicata(req, res) {
           id_profundidad: idsProfundidades[profundidad],
           humedad,
           ph,
-          conductividad_electrica
+          conductividad_electrica,
         });
       }
     }
@@ -314,24 +337,35 @@ async function insertDatosCalicata(req, res) {
       console.warn(`⚠️ No se insertaron datos para la calicata ${id_calicata}.`);
     }
 
-    res.redirect(`/calicatas/confirmacion/${id_calicata}`); 
+    res.redirect(`/calicatas/confirmacion/${id_calicata}`);
   } catch (err) {
     console.error('❌ Error insertando datos de calicata:', err);
     res.status(500).send('Error insertando datos de calicata');
   }
 }
 
-// **EXPORTAMOS TODAS LAS FUNCIONES**
+// =============================
+// EXPORTS
+// =============================
 module.exports = {
+  upload,                // si lo necesitas en la ruta POST (ej: upload.single('imagen'))
   showForm,
-  getFundos,//get fundos
-  getCampos,//get campos
+
+  // JSON para selects dependientes
+  getFundos,
+  getCampos,
+  getVariedadesPorCampo,
   getCuarteles,
-  getVariedades,
+
+  // catálogos via JSON (opcionales)
   getVigor,
   getEstadoFenologico,
   getMetodos,
+
+  // inserts
   insertCalicata,
+  insertDatosCalicata,
+
+  // reportes
   showReporteGeneral,
-  insertDatosCalicata
 };
