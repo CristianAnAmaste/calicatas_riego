@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Monitoreo de Plagas</title>
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="/css/styles.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    .app-card { background: #fff; border-radius: 16px; }
+    .section-header-rounded { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+    .btn-tile { display: flex; align-items: center; gap: .5rem; justify-content: center; }
+  </style>
+</head>
+<body class="bg-light">
+
+  <div class="container py-4 py-lg-5">
+    <div class="app-card shadow p-4 p-lg-5 mx-auto" style="max-width: 980px;">
+      <div class="text-center mb-4">
+        <h2 class="text-primary mb-1">
+          <i class="bi bi-shield-bug"></i> Monitoreo de Plagas
+        </h2>
+        <p class="text-muted mb-0">
+          Bienvenido, <strong><%= (usuario && usuario.usuario) ? usuario.usuario : 'Usuario' %></strong>
+        </p>
+      </div>
+
+      <% const canMonitoreo = !!(usuario && (usuario.es_monitoreo === 1 || usuario.es_monitoreo === true || usuario.es_monitoreo === '1')); %>
+
+      <% if (!canMonitoreo) { %>
+        <!-- Mensaje de acceso restringido (por si llegan sin permisos).
+             Luego esto lo reforzamos con middleware en la ruta. -->
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          <div>Acceso restringido: tu usuario no tiene permisos de monitoreo.</div>
+        </div>
+        <div class="text-center">
+          <a href="/menu" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left-circle"></i> Volver al menú
+          </a>
+        </div>
+      <% } else { %>
+
+      <!-- Tarjeta principal de acciones -->
+      <div class="card section-card">
+        <div class="card-header bg-primary text-white d-flex align-items-center section-header-rounded">
+          <i class="bi bi-diagram-3 me-2"></i>
+          <strong>Acciones</strong>
+        </div>
+
+        <div class="card-body">
+          <div class="d-grid gap-3">
+            <a href="/plagas/registro" class="btn btn-outline-primary btn-lg btn-tile">
+              <i class="bi bi-file-earmark-plus"></i> Registrar Monitoreo
+            </a>
+            <a href="/plagas/historial" class="btn btn-outline-primary btn-lg btn-tile">
+              <i class="bi bi-clock-history"></i> Historial de Monitoreos
+            </a>
+            <a href="/plagas/reportes" class="btn btn-outline-primary btn-lg btn-tile">
+              <i class="bi bi-graph-up"></i> Reportes y Tableros
+            </a>
+            <a href="/plagas/buscar" class="btn btn-outline-primary btn-lg btn-tile">
+              <i class="bi bi-search"></i> Buscar Monitoreo
+            </a>
+          </div>
+        </div>
+
+        <% if (usuario && (usuario.es_admin === 1 || usuario.es_admin === true || usuario.es_admin === '1')) { %>
+          <div class="card-footer bg-light">
+            <div class="d-grid">
+              <a href="/plagas/admin" class="btn btn-primary btn-lg btn-tile">
+                <i class="bi bi-gear"></i> Administrar Monitoreos
+              </a>
+            </div>
+          </div>
+        <% } %>
+      </div>
+      <% } %>
+
+      <!-- Footer acciones generales -->
+      <div class="text-center mt-4 d-flex gap-2 justify-content-center">
+        <a href="/menu" class="btn btn-outline-secondary">
+          <i class="bi bi-house-door"></i> Menú principal
+        </a>
+        <a href="/logout" class="btn btn-outline-danger">
+          <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

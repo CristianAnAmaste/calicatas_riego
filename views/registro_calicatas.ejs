@@ -136,9 +136,6 @@
                 }
             });
 
-
-
-
             // Cuando se selecciona un Campo, carga las Variedades
             campoSelect.addEventListener('change', async function () {
                 const idCampo = this.value;
@@ -379,7 +376,7 @@
 
                     // Insertar las tres tablas (Humedad, ph, Conductividad) en el contenedor de matrices
                     matricesDiv.innerHTML =  generarTabla(humedadMatrix, "Humedad (%)") +
-                                             generarTabla(phMatrix, "ph (°C)") +
+                                             generarTabla(phMatrix, "ph") +
                                              generarTabla(conductividadMatrix, "Conductividad Eléctrica");
                 } catch (error) {
                     console.error('❌ Error obteniendo detalles:', error);

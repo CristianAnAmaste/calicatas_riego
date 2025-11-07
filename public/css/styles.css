@@ -40,6 +40,18 @@ h1 {
     margin-top: 20px;
 }
 
+#exportarPDF .pdf-icon{
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;    /* pill cuadradita */
+  line-height: 1;
+  font-size: 1rem;
+}
+#exportarPDF .pdf-icon i{
+  font-size: 1.1rem;
+}
+
+
 /* Botón Reporte General */
 .custom-report-btn {
     background-color: #17a2b8 !important; /* Celeste */

@@ -47,15 +47,23 @@
             </select>
           </div>
   
-          <div class="col-md-4">
-            <label for="tipo_dato" class="form-label text-success">Tipo de Dato:</label>
-            <select id="tipo_dato" name="tipo_dato" class="form-select">
-              <option value="">Todos</option>
-              <option value="humedad">Humedad</option>
-              <option value="ph">ph</option>
-              <option value="conductividad_electrica">Conductividad Eléctrica</option>
-            </select>
-          </div>
+            <div class="col-md-4">
+            <label class="form-label text-success d-block">Tipo de Dato (elige 0 a 2):</label>
+            <div class="form-check">
+                <input class="form-check-input tipo-dato" type="checkbox" value="humedad" id="td-humedad">
+                <label class="form-check-label" for="td-humedad">Humedad</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input tipo-dato" type="checkbox" value="ph" id="td-ph">
+                <label class="form-check-label" for="td-ph">pH</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input tipo-dato" type="checkbox" value="conductividad_electrica" id="td-ce">
+                <label class="form-check-label" for="td-ce">Conductividad Eléctrica</label>
+            </div>
+            <small class="text-muted">Sin seleccionar = se muestran las 3.</small>
+            </div>
+
   
           <div class="col-md-3">
             <label for="fecha_inicio" class="form-label text-success">Fecha Inicio:</label>
@@ -108,344 +116,431 @@
     </div>
   </body>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const fundoSelect = document.getElementById('gen_fundo');
-            const campoSelect = document.getElementById('gen_campo');
-            const tipoDatoSelect = document.getElementById('tipo_dato');
-            const fechaInicio = document.getElementById('fecha_inicio');
-            const fechaFin = document.getElementById('fecha_fin');
-            const tablaBody = document.getElementById('tablaBody');
-            const filtrarBtn = document.getElementById('filtrarReporte');
-            const columnaDato = document.getElementById('columnaDato');
-            const exportarBtn = document.getElementById('exportarExcel');
-            const paginacionDiv = document.getElementById('paginacion');
-            let paginaActual = 1;
-            const limite = 25;  // Número de registros por página
-            let totalPaginas = 1;
+<script>
+                document.addEventListener("DOMContentLoaded", function () {
+                const fundoSelect = document.getElementById('gen_fundo');
+                const campoSelect = document.getElementById('gen_campo');
+                const tipoDatoChecks = document.querySelectorAll('.tipo-dato'); // checkboxes
+                const exportarPDF = document.getElementById('exportarPDF');
+                const fechaInicio = document.getElementById('fecha_inicio');
+                const fechaFin = document.getElementById('fecha_fin');
+                const tablaBody = document.getElementById('tablaBody');
+                const filtrarBtn = document.getElementById('filtrarReporte');
+                const columnaDato = document.getElementById('columnaDato');
+                const exportarBtn = document.getElementById('exportarExcel');
+                const paginacionDiv = document.getElementById('paginacion');
 
-            async function cargarFundos() {
-                const response = await fetch('/calicatas/getFundos');
-                const fundos = await response.json();
-                fundoSelect.innerHTML = '<option value="">Seleccione un Fundo</option>';
-                fundos.forEach(fundo => {
+                let paginaActual = 1;
+                const limite = 25;
+                let totalPaginas = 1;
+                let ultimoLote = []; // <<< NUEVO: guardamos el dataset renderizado
+
+                async function cargarFundos() {
+                    const response = await fetch('/calicatas/getFundos');
+                    const fundos = await response.json();
+                    fundoSelect.innerHTML = '<option value="">Seleccione un Fundo</option>';
+                    fundos.forEach(fundo => {
                     const option = document.createElement('option');
                     option.value = fundo.id_fundo;
                     option.textContent = fundo.nombre_fundo;
                     fundoSelect.appendChild(option);
-                });
-            }
+                    });
+                }
 
-                                function formatearFecha(fecha) {
-                        const d = new Date(fecha);
-                        const dia = String(d.getDate()).padStart(2, '0');
-                        const mes = String(d.getMonth() + 1).padStart(2, '0'); // Los meses comienzan en 0
-                        const anio = d.getFullYear();
-                        return `${dia}-${mes}-${anio}`;
+                function formatearFecha(fecha) {
+                    const d = new Date(fecha);
+                    const dia = String(d.getDate()).padStart(2, '0');
+                    const mes = String(d.getMonth() + 1).padStart(2, '0');
+                    const anio = d.getFullYear();
+                    return `${dia}-${mes}-${anio}`;
+                }
+
+                // ==== helpers de tipos ====
+                function getTiposSeleccionados() {
+                    const tipos = [...document.querySelectorAll('.tipo-dato:checked')].map(c => c.value);
+                    return tipos.length ? tipos : ["humedad", "ph", "conductividad_electrica"];
+                }
+                function tiposToHeaderLabel(tipos) {
+                    const map = { humedad: "Humedad", ph: "pH", conductividad_electrica: "C.Electrica" };
+                    if (tipos.length === 3) return "Datos";
+                    return tipos.map(t => map[t]).join(" + ");
+                }
+                function tiposToQueryParam(tipos) {
+                    return (tipos.length === 3) ? "" : tipos.join(",");
+                }
+
+                // Máximo 2 checks
+                tipoDatoChecks.forEach(chk => {
+                    chk.addEventListener('change', () => {
+                    const sel = [...document.querySelectorAll('.tipo-dato:checked')];
+                    if (sel.length >= 2) {
+                        [...document.querySelectorAll('.tipo-dato:not(:checked)')].forEach(c => c.disabled = true);
+                    } else {
+                        [...document.querySelectorAll('.tipo-dato')].forEach(c => c.disabled = false);
                     }
+                    });
+                });
 
-
-
-            fundoSelect.addEventListener('change', async function () {
+                // Fundo -> Campo
+                fundoSelect.addEventListener('change', async function () {
                     const idFundo = this.value;
                     campoSelect.innerHTML = '<option value="">Seleccione un Campo</option>';
                     campoSelect.disabled = !idFundo;
                     if (idFundo) {
-                        const response = await fetch(`/calicatas/getCampos/${idFundo}`);
-                        const campos = await response.json();
-                        campos.forEach(campo => {
-                            const option = document.createElement('option');
-                            option.value = campo.id_campo;
-                            option.textContent = campo.nombre_campo;
-                            campoSelect.appendChild(option);
-                        });
+                    const response = await fetch(`/calicatas/getCampos/${idFundo}`);
+                    const campos = await response.json();
+                    campos.forEach(campo => {
+                        const option = document.createElement('option');
+                        option.value = campo.id_campo;
+                        option.textContent = campo.nombre_campo;
+                        campoSelect.appendChild(option);
+                    });
                     }
-            });
-
-        window.cargarPagina = async function (pagina) {
-        paginaActual = pagina;
-        const idFundo = fundoSelect.value;
-        const idCampo = campoSelect.value;
-        const tipoDato = tipoDatoSelect.value;
-        const fechaIni = fechaInicio.value;
-        const fechaFinVal = fechaFin.value;
-
-        if (!idFundo) {
-            alert("Debe seleccionar un Fundo.");
-            return;
-        }
-
-        columnaDato.textContent = tipoDato ? tipoDato.charAt(0).toUpperCase() + tipoDato.slice(1) : "Datos";
-
-        // Nueva URL con paginación
-        const url = `/calicatas/getReporteGeneral?gen_fundo=${idFundo}&gen_campo=${idCampo}&fecha_inicio=${fechaIni}&fecha_fin=${fechaFinVal}&tipo_dato=${tipoDato}&pagina=${pagina}&limite=${limite}`;
-        
-        try {
-            const response = await fetch(url);
-            const { data, totalPaginas: total } = await response.json();
-            totalPaginas = total;
-
-            tablaBody.innerHTML = '';
-            if (data.length === 0) {
-                tablaBody.innerHTML = '<tr><td colspan="9" class="text-center">No hay datos disponibles.</td></tr>';
-                exportarBtn.disabled = true;
-                exportarPDF.disabled = true;
-            } else {
-                exportarBtn.disabled = false;
-                exportarPDF.disabled = false;
-
-                data.forEach(dato => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${formatearFecha(dato.fecha)}</td>
-                        <td>${dato.id_calicata}</td>
-                        <td>${dato.nombre_fundo}</td>
-                        <td>${dato.nombre_campo}</td>
-                        <td>${dato.nombre_variedad}</td>
-                        <td>${dato.codigo_cuartel}</td>
-                        <td>${dato.hilera}</td>
-                        <td>${dato.numplanta}</td>
-                        <td>${dato.conductividad_agua ?? '-'}</td>
-                        <td>${dato.nota_sistema_radicular ?? '-'}</td>
-                        <td>${dato.tipo_suelo ?? '-'}</td>
-                        <td>${generarTablaDatos(dato.datos, tipoDato)}</td>
-                        <td>
-                        <a href="/calicatas/downloadPDF/${dato.id_calicata}" class="btn btn-warning">Descargar PDF</a>
-                        </td>
-                    `;
-                    tablaBody.appendChild(row);
                 });
 
-                exportarBtn.onclick = () => exportarAExcel(data, "reporte_calicatas.xlsx");    
-            }
+                // ====== carga con paginación ======
+                window.cargarPagina = async function (pagina) {
+                    paginaActual = pagina;
+                    const idFundo = fundoSelect.value;
+                    const idCampo = campoSelect.value;
+                    const tiposSel = getTiposSeleccionados();
+                    const tipoQuery = tiposToQueryParam(tiposSel);
+                    const fechaIni = fechaInicio.value;
+                    const fechaFinVal = fechaFin.value;
 
-        actualizarPaginacion();
-        } catch (error) {
-            console.error("Error al obtener datos:", error);
-        }
-    }
-
-    function actualizarPaginacion() {
-        const paginacionDiv = document.getElementById('paginacion');
-        paginacionDiv.innerHTML = `
-            <button class="btn btn-secondary" ${paginaActual === 1 ? 'disabled' : ''} onclick="cargarPagina(1)">Primera</button>
-            <button class="btn btn-secondary" ${paginaActual === 1 ? 'disabled' : ''} onclick="cargarPagina(${paginaActual - 1})">Anterior</button>
-            <span class="mx-2">Página ${paginaActual} de ${totalPaginas}</span>
-            <button class="btn btn-secondary" ${paginaActual === totalPaginas ? 'disabled' : ''} onclick="cargarPagina(${paginaActual + 1})">Siguiente</button>
-            <button class="btn btn-secondary" ${paginaActual === totalPaginas ? 'disabled' : ''} onclick="cargarPagina(${totalPaginas})">Última</button>
-        `;
-    }
-
-    // Cuando se haga clic en "Generar Reporte", cargamos la primera página
-    filtrarBtn.addEventListener('click', async function () {
-    try {
-        await cargarPagina(1);
-    } catch (error) {
-        console.error("Error al cargar el reporte:", error);
-        alert("Hubo un error al generar el reporte. Inténtalo nuevamente.");
-    }
-    });
-
-
-
-            function generarTablaDatos(datos, tipoDato) {
-                            if (!datos || datos.length === 0) return `<p class="text-muted">Sin datos</p>`;
-
-                                // Mapeo de profundidades para mostrar correctamente
-                                const profundidadLabels = {
-                                    "020": "00-20",
-                                    "2040": "20-40",
-                                    "4060": "40-60",
-                                    "6080": "60-80"
-                                };
-
-                                const profundidades = ["020", "2040", "4060", "6080"];
-                                const lados = ["OLR", "PLT", "LLR"];
-                                
-                                let tipos = tipoDato && tipoDato !== "Todos" ? [tipoDato] : ["humedad", "ph", "conductividad_electrica"];
-                                let nombresColumnas = { "humedad": "Humedad", "ph": "pH", "conductividad_electrica": "C.Electrica" };
-
-                                let html = "";
-
-                                tipos.forEach(tipo => {
-                                    html += `<h6 class="text-center">${nombresColumnas[tipo]}</h6>`;
-                                    html += `<table class="table table-sm table-bordered">
-                                        <thead>
-                                            <tr>
-                                                <th>Prof.</th>
-                                                <th>OLR</th>
-                                                <th>PLT</th>
-                                                <th>LLR</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>`;
-
-                                    profundidades.forEach(profundidad => {
-                                        html += `<tr><td>${profundidadLabels[profundidad]}</td>`;
-                                        lados.forEach(lado => {
-                                            let valor = datos.find(d => d.profundidad === profundidad && d.lado === lado)?.[tipo] ?? '-';
-                                            html += `<td>${valor}</td>`;
-                                        });
-                                        html += `</tr>`;
-                                    });
-
-                                    html += `</tbody></table>`;
-                                });
-
-                                return html;
-                }
-
-                
-                const logoBase64 = "<%- logoBase64 %>";
-   
-                document.getElementById('exportarPDF').addEventListener('click', function () {
-                            const filas = obtenerDatosParaPDF();
-
-                            if (filas.length <= 1) {
-                                alert("No hay datos para exportar a PDF.");
-                                return;
-                            }
-
-                            const tipoDatoSeleccionado = document.getElementById('tipo_dato').value;
-                            const numCalicatasPorHoja = tipoDatoSeleccionado === "" ? 2 : 3;
-
-                            const docDefinition = {
-                                content: [
-                                {
-                                    columns: [
-                                    {
-                                        image: logoBase64,
-                                        width: 100,
-                                        margin: [0, 0, 0, 10]
-                                    },
-                                    {
-                                        width: '*', // espacio flexible al centro
-                                        text: 'Reporte General de Calicatas',
-                                        style: 'header',
-                                        alignment: 'center',
-                                        margin: [0, 20, 0, 10]
-                                    },
-                                    {
-                                        width: 100, // espacio vacío simétrico al logo
-                                        text: '' // deja vacío para balancear
-                                        }
-                                    ],
-                                    columnGap: 10
-                                },
-                                {
-                                    table: {
-                                    headerRows: 1,
-                                    widths: ['6%', '6%', '9%', '9%', '9%', '8%', '6%', '6%', '6%', '6%', '10%', '*'],
-                                    body: filas,
-                                    dontBreakRows: true
-                                    },
-                                    layout: 'lightHorizontalLines',
-                                    pageBreakBefore: function (currentNode) {
-                                    return currentNode.table && currentNode.table.body.length > numCalicatasPorHoja;
-                                    }
-                                }
-                                ],
-                                styles: {
-                                header: { fontSize: 20, bold: true, alignment: 'center' },
-                                tableHeader: { bold: true, fillColor: '#eeeeee', alignment: 'center', fontSize: 12 },
-                                tableContent: { alignment: 'center', fontSize: 10 },
-                                datosContent: { fontSize: 10, alignment: 'left', margin: [5, 2, 5, 2] }
-                                },
-                                pageSize: 'A4',
-                                pageOrientation: 'landscape',
-                                pageMargins: [20, 20, 20, 30],
-                                footer: function (currentPage, pageCount) {
-                                return {
-                                    text: 'Página ' + currentPage + ' de ' + pageCount,
-                                    alignment: 'center',
-                                    margin: [0, 10, 0, 0],
-                                    fontSize: 10
-                                };
-                                }
-                            };
-
-                            pdfMake.createPdf(docDefinition).download("Reporte_General_Calicatas.pdf");
-                            });
-
-
-
-        function obtenerDatosParaPDF() {
-                const filas = [
-                           [{ text: 'Fecha', style: 'tableHeader' }, 
-                            { text: 'ID Calicata', style: 'tableHeader' }, 
-                            { text: 'Fundo', style: 'tableHeader' }, 
-                            { text: 'Campo', style: 'tableHeader' }, 
-                            { text: 'Variedad', style: 'tableHeader' }, 
-                            { text: 'Cuartel', style: 'tableHeader' },
-                            { text: 'Hilera', style: 'tableHeader' },
-                            { text: 'Num Planta', style: 'tableHeader' },
-                            { text: 'C.E. Agua', style: 'tableHeader' },
-                            { text: 'Nota Rad.', style: 'tableHeader' },
-                            { text: 'Tipo Suelo', style: 'tableHeader' }, 
-                            { text: 'Datos', style: 'tableHeader' }]
-                             ];
-
-                            document.querySelectorAll('#tablaBody tr').forEach(tr => {
-                            const celdas = Array.from(tr.children)
-                    .filter(td => !td.querySelector('a.btn-warning')) // Evitar la columna del botón de descarga de PDF
-                    .map(td => ({
-                        text: td.innerText.trim() || "-", 
-                        style: td.cellIndex === 10 ? 'datosContent' : 'tableContent' // Asegurar que "Datos" tenga letra más grande
-                    }));
-
-                if (celdas.length >= 12) { // Ajustar a la cantidad correcta de columnas sin el botón
-                    filas.push(celdas);
-                }
-            });
-
-                            console.log("📄 Filas generadas para PDF:", filas); // Debug para revisar datos
-
-                            return filas;
-            }
-
-
-                    function exportarAExcel(datos, nombreArchivo) {
-                        const wb = XLSX.utils.book_new();
-
-                        // Convertimos los datos a un array de objetos para la hoja de Excel
-                        const wsData = [];
-                        
-                        // Encabezados
-                        wsData.push(["Fecha", "ID Calicata", "Fundo", "Campo", "Variedad", "Cuartel","Hilera", "Num_Planta", "Profundidad", "Lado", "Humedad", "ph", "Conductividad"]);
-
-                        // Llenado de datos
-                        datos.forEach(dato => {
-                            dato.datos.forEach(d => {
-                                wsData.push([
-                                    dato.fecha,
-                                    dato.id_calicata,
-                                    dato.nombre_fundo,
-                                    dato.nombre_campo,
-                                    dato.nombre_variedad,
-                                    dato.codigo_cuartel,
-                                    dato.hilera || '-',  //  Se agregó hilera
-                                    dato.numplanta || '-',  //  Se agregó número de planta
-                                    d.profundidad,
-                                    d.lado,
-                                    d.humedad ?? "-",
-                                    d.ph ?? "-",
-                                    d.conductividad_electrica ?? "-"
-                                ]);
-                            });
-                        });
-
-                        // Crear hoja de cálculo
-                        const ws = XLSX.utils.aoa_to_sheet(wsData);
-                        XLSX.utils.book_append_sheet(wb, ws, "Reporte");
-
-                        // Guardar archivo
-                        XLSX.writeFile(wb, nombreArchivo);
+                    if (!idFundo) {
+                    alert("Debe seleccionar un Fundo.");
+                    return;
                     }
 
-                       cargarFundos();
+                    columnaDato.textContent = tiposToHeaderLabel(tiposSel);
+
+                    const url = `/calicatas/getReporteGeneral?` +
+                    `gen_fundo=${idFundo}&gen_campo=${idCampo}&` +
+                    `fecha_inicio=${fechaIni}&fecha_fin=${fechaFinVal}&` +
+                    `tipo_dato=${encodeURIComponent(tipoQuery)}&pagina=${pagina}&limite=${limite}`;
+
+                    try {
+                    const response = await fetch(url);
+                    const { data, totalPaginas: total } = await response.json();
+                    totalPaginas = total;
+                    ultimoLote = Array.isArray(data) ? data : []; // <<< guardamos
+
+                    tablaBody.innerHTML = '';
+                    if (!data || data.length === 0) {
+                        tablaBody.innerHTML = '<tr><td colspan="13" class="text-center">No hay datos disponibles.</td></tr>';
+                        exportarBtn.disabled = true;
+                        exportarPDF.disabled = true;
+                    } else {
+                        exportarBtn.disabled = false;
+                        exportarPDF.disabled = false;
+
+                        data.forEach(dato => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${formatearFecha(dato.fecha)}</td>
+                            <td>${dato.id_calicata}</td>
+                            <td>${dato.nombre_fundo}</td>
+                            <td>${dato.nombre_campo}</td>
+                            <td>${dato.nombre_variedad}</td>
+                            <td>${dato.codigo_cuartel}</td>
+                            <td>${dato.hilera}</td>
+                            <td>${dato.numplanta}</td>
+                            <td>${dato.conductividad_agua ?? '-'}</td>
+                            <td>${dato.nota_sistema_radicular ?? '-'}</td>
+                            <td>${dato.tipo_suelo ?? '-'}</td>
+                            <td>${generarTablaDatos(dato.datos, tipoQuery)}</td>
+                            <td><a href="/calicatas/downloadPDF/${dato.id_calicata}" class="btn btn-warning">Descargar PDF</a></td>
+                        `;
+                        tablaBody.appendChild(row);
                         });
-                
-    </script>
+
+                        exportarBtn.onclick = () => exportarAExcel(data, "reporte_calicatas.xlsx");
+                    }
+                    actualizarPaginacion();
+                    } catch (error) {
+                    console.error("Error al obtener datos:", error);
+                    }
+                }
+
+                function actualizarPaginacion() {
+                    paginacionDiv.innerHTML = `
+                    <button class="btn btn-secondary" ${paginaActual === 1 ? 'disabled' : ''} onclick="cargarPagina(1)">Primera</button>
+                    <button class="btn btn-secondary" ${paginaActual === 1 ? 'disabled' : ''} onclick="cargarPagina(${paginaActual - 1})">Anterior</button>
+                    <span class="mx-2">Página ${paginaActual} de ${totalPaginas}</span>
+                    <button class="btn btn-secondary" ${paginaActual === totalPaginas ? 'disabled' : ''} onclick="cargarPagina(${paginaActual + 1})">Siguiente</button>
+                    <button class="btn btn-secondary" ${paginaActual === totalPaginas ? 'disabled' : ''} onclick="cargarPagina(${totalPaginas})">Última</button>
+                    `;
+                }
+
+                filtrarBtn.addEventListener('click', async function () {
+                    try { await cargarPagina(1); }
+                    catch (error) {
+                    console.error("Error al cargar el reporte:", error);
+                    alert("Hubo un error al generar el reporte. Inténtalo nuevamente.");
+                    }
+                });
+
+                // ===== HTML mini-tablas dentro de la celda 'Datos' =====
+                function generarTablaDatos(datos, tipoDatoCSV) {
+                    if (!datos || datos.length === 0) return `<p class="text-muted">Sin datos</p>`;
+                    const profundidadLabels = { "020": "00-20", "2040": "20-40", "4060": "40-60", "6080": "60-80" };
+                    const profundidades = ["020", "2040", "4060", "6080"];
+                    const lados = ["OLR", "PLT", "LLR"];
+
+                    let tipos = ["humedad", "ph", "conductividad_electrica"];
+                    if (tipoDatoCSV && tipoDatoCSV.trim() !== "") {
+                    tipos = tipoDatoCSV.split(",").map(s => s.trim()).filter(Boolean);
+                    }
+                    const nombresColumnas = { humedad: "Humedad", ph: "pH", conductividad_electrica: "C.Electrica" };
+
+                    let html = "";
+                    tipos.forEach(tipo => {
+                    html += `<h6 class="text-center mb-1">${nombresColumnas[tipo]}</h6>`;
+                    html += `<table class="table table-sm table-bordered mb-2">
+                        <thead><tr><th>Prof.</th><th>OLR</th><th>PLT</th><th>LLR</th></tr></thead><tbody>`;
+                    profundidades.forEach(profundidad => {
+                        html += `<tr><td>${profundidadLabels[profundidad]}</td>`;
+                        lados.forEach(lado => {
+                        const fila = datos.find(d => d.profundidad === profundidad && d.lado === lado);
+                        const valor = fila?.[tipo] ?? '-';
+                        html += `<td>${valor}</td>`;
+                        });
+                        html += `</tr>`;
+                    });
+                    html += `</tbody></table>`;
+                    });
+                    return html;
+                }
+
+                // ===== PDF =====
+                const logoBase64 = "<%- logoBase64 %>";
+
+                   exportarPDF.addEventListener('click', function () {
+                                const filas = obtenerDatosParaPDF();
+                                if (filas.length <= 1) {
+                                    alert("No hay datos para exportar a PDF.");
+                                    return;
+                                }
+
+                                const tiposSel = getTiposSeleccionados();
+                                // 2 tipos => busco 3 calicatas por hoja; 1 => 4; 3 => 2
+                                const numCalicatasPorHoja = (tiposSel.length === 2) ? 3 : (tiposSel.length === 1 ? 4 : 2);
+
+                                const docDefinition = {
+                                    content: [
+                                    {
+                                        columns: [
+                                        { image: logoBase64, width: 70, margin: [0, 0, 0, 4] },
+                                        { width: '*', text: 'Reporte General de Calicatas', style: 'header', alignment: 'center', margin: [0, 6, 0, 4] },
+                                        { width: 70, text: '' }
+                                        ],
+                                        columnGap: 6
+                                    },
+                                    {
+                                        table: {
+                                        headerRows: 1,
+                                        // Damos MÁS espacio a la última columna (*) para que entren las 2 mini-tablas completas.
+                                        // Usamos anchos fijos pequeños en columnas de texto para compactar.
+                                        widths: [40, 38, 70, 70, 74, 32, 22, 30, 30, 30, 55, '*'],
+                                        body: filas,
+                                        // Mantener la fila entera en una página evita cortes de la celda "Datos".
+                                        dontBreakRows: true
+                                        },
+                                        layout: {
+                                        hLineWidth: () => 0.5,
+                                        vLineWidth: () => 0.5
+                                        },
+                                        pageBreakBefore: function (currentNode) {
+                                        return currentNode.table && currentNode.table.body.length > numCalicatasPorHoja;
+                                        }
+                                    }
+                                    ],
+                                    styles: {
+                                    header: { fontSize: 13, bold: true, alignment: 'center' },
+                                    tableHeader: { bold: true, alignment: 'center', fontSize: 8.5 },
+                                    tableContent: { alignment: 'center', fontSize: 7.5 },
+                                    datosContent: { fontSize: 7.5, alignment: 'left' }
+                                    },
+                                    // Más compacto general
+                                    defaultStyle: { fontSize: 7.5, lineHeight: 0.9 },
+                                    pageSize: 'A4',
+                                    pageOrientation: 'landscape',
+                                    pageMargins: [8, 8, 8, 10],
+                                    footer: function (currentPage, pageCount) {
+                                    return { text: 'Página ' + currentPage + ' de ' + pageCount, alignment: 'center', margin: [0, 4, 0, 0], fontSize: 7.5 };
+                                    }
+                                };
+
+                                pdfMake.createPdf(docDefinition).download("Reporte_General_Calicatas.pdf");
+                                });
+
+
+
+                // Construye filas del PDF usando ultimoLote (sin leer el DOM)
+                function obtenerDatosParaPDF() {
+                    const tiposSel = getTiposSeleccionados();
+                    const header = [
+                    { text: 'Fecha', style: 'tableHeader' },
+                    { text: 'ID Calicata', style: 'tableHeader' },
+                    { text: 'Fundo', style: 'tableHeader' },
+                    { text: 'Campo', style: 'tableHeader' },
+                    { text: 'Variedad', style: 'tableHeader' },
+                    { text: 'Cuartel', style: 'tableHeader' },
+                    { text: 'Hilera', style: 'tableHeader' },
+                    { text: 'Num Planta', style: 'tableHeader' },
+                    { text: 'C.E. Agua', style: 'tableHeader' },
+                    { text: 'Nota Rad.', style: 'tableHeader' },
+                    { text: 'Tipo Suelo', style: 'tableHeader' },
+                    { text: tiposSel.length === 3 ? 'Datos' : tiposToHeaderLabel(tiposSel), style: 'tableHeader' }
+                    ];
+
+                    const body = [header];
+
+                    ultimoLote.forEach(item => {
+                    body.push([
+                        { text: formatearFecha(item.fecha), style: 'tableContent' },
+                        { text: String(item.id_calicata ?? '-'), style: 'tableContent' },
+                        { text: String(item.nombre_fundo ?? '-'), style: 'tableContent' },
+                        { text: String(item.nombre_campo ?? '-'), style: 'tableContent' },
+                        { text: String(item.nombre_variedad ?? '-'), style: 'tableContent' },
+                        { text: String(item.codigo_cuartel ?? '-'), style: 'tableContent' },
+                        { text: String(item.hilera ?? '-'), style: 'tableContent' },
+                        { text: String(item.numplanta ?? '-'), style: 'tableContent' },
+                        { text: String(item.conductividad_agua ?? '-'), style: 'tableContent' },
+                        { text: String(item.nota_sistema_radicular ?? '-'), style: 'tableContent' },
+                        { text: String(item.tipo_suelo ?? '-'), style: 'tableContent' },
+                        // celda "Datos": stack con mini-tablas por tipo
+                        { stack: buildDatosStackPDF(item.datos, tiposSel), style: 'datosContent' }
+                    ]);
+                    });
+
+                    return body;
+                }
+
+                // Crea el stack (una mini-tabla por tipo)
+                    function buildDatosStackPDF(datos, tiposSel) {
+                        const mapNombre = { humedad: "Humedad", ph: "pH", conductividad_electrica: "C.Electrica" };
+                        const profundidades = ["020", "2040", "4060", "6080"];
+                        const profundidadLabels = { "020": "00-20", "2040": "20-40", "4060": "40-60", "6080": "60-80" };
+                        const lados = ["OLR", "PLT", "LLR"];
+                        const tipos = (tiposSel && tiposSel.length) ? tiposSel : ["humedad", "ph", "conductividad_electrica"];
+
+                        // Con 2 tipos: mostrarlos LADO A LADO en 2 columnas.
+                        if (tipos.length === 2) {
+                            const t1 = tablaTipoPDF(mapNombre[tipos[0]], tipos[0], datos, profundidades, profundidadLabels, lados, /*compacto=*/true);
+                            const t2 = tablaTipoPDF(mapNombre[tipos[1]], tipos[1], datos, profundidades, profundidadLabels, lados, /*compacto=*/true);
+                            return [{
+                            columns: [
+                                { width: '50%', stack: [t1] },
+                                { width: '50%', stack: [t2] }
+                            ],
+                            columnGap: 4
+                            }];
+                        }
+
+                        // 1 o 3 tipos: apiladas
+                        return tipos.map(tipo => tablaTipoPDF(mapNombre[tipo], tipo, datos, profundidades, profundidadLabels, lados, /*compacto=*/true));
+                        }
+
+
+
+                // Mini-tabla de un tipo (pH, Humedad o C.E.)
+                function tablaTipoPDF(titulo, key, datos, profundidades, profundidadLabels, lados, compacto) {
+                        const fs = compacto ? 7.2 : 8;             // fuente
+                        const wProf = compacto ? 36 : 40;          // ancho columna "Prof."
+                        const wVal  = compacto ? 24 : 28;          // ancho OLR/PLT/LLR
+
+                        // Cabecera (título arriba)
+                        const headerTitulo = {
+                            text: titulo,
+                            alignment: 'center',
+                            bold: true,
+                            fontSize: fs,
+                            margin: [0, 0, 0, 1]
+                        };
+
+                        // Cuerpo de tabla
+                        const body = [];
+                        body.push([
+                            { text: 'Prof.', bold: true, alignment: 'center', fontSize: fs },
+                            { text: 'OLR',  bold: true, alignment: 'center', fontSize: fs },
+                            { text: 'PLT',  bold: true, alignment: 'center', fontSize: fs },
+                            { text: 'LLR',  bold: true, alignment: 'center', fontSize: fs }
+                        ]);
+
+                        profundidades.forEach(p => {
+                            const fila = [
+                            { text: profundidadLabels[p], alignment: 'center', fontSize: fs }
+                            ];
+                            ['OLR','PLT','LLR'].forEach(l => {
+                            const punto = datos?.find(d => d.profundidad === p && d.lado === l);
+                            const val = (punto && (punto[key] ?? punto[key] === 0)) ? String(punto[key]) : '-';
+                            fila.push({ text: val, alignment: 'center', fontSize: fs });
+                            });
+                            body.push(fila);
+                        });
+
+                        return {
+                            margin: [0, 0, 0, 2],
+                            stack: [
+                            headerTitulo,
+                            {
+                                table: {
+                                headerRows: 1,
+                                widths: [wProf, wVal, wVal, wVal],
+                                body
+                                },
+                                layout: {
+                                hLineWidth: () => 0.3,
+                                vLineWidth: () => 0.3,
+                                paddingLeft:   () => 1.2,
+                                paddingRight:  () => 1.2,
+                                paddingTop:    () => 0.15,
+                                paddingBottom: () => 0.15
+                                }
+                            }
+                            ]
+                        };
+                        }
+
+
+
+                // ===== Excel =====
+                function exportarAExcel(datos, nombreArchivo) {
+                    const wb = XLSX.utils.book_new();
+                    const wsData = [];
+                    wsData.push(["Fecha", "ID Calicata", "Fundo", "Campo", "Variedad", "Cuartel", "Hilera", "Num_Planta", "Profundidad", "Lado", "Humedad", "pH", "Conductividad"]);
+                    datos.forEach(dato => {
+                    dato.datos.forEach(d => {
+                        wsData.push([
+                        formatearFecha(dato.fecha),
+                        dato.id_calicata,
+                        dato.nombre_fundo,
+                        dato.nombre_campo,
+                        dato.nombre_variedad,
+                        dato.codigo_cuartel,
+                        dato.hilera || '-',
+                        dato.numplanta || '-',
+                        d.profundidad,
+                        d.lado,
+                        d.humedad ?? "-",
+                        d.ph ?? "-",
+                        d.conductividad_electrica ?? "-"
+                        ]);
+                    });
+                    });
+                    const ws = XLSX.utils.aoa_to_sheet(wsData);
+                    XLSX.utils.book_append_sheet(wb, ws, "Reporte");
+                    XLSX.writeFile(wb, nombreArchivo);
+                }
+
+                // init
+                cargarFundos();
+                });
+</script>
+
+
 </body>
 </html>
 

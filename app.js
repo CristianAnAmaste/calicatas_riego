@@ -9,6 +9,10 @@ const passport = require('./config/passportConfig');
 const authRoutes = require('./routes/auth'); // se importan las rutas
 const { ensureAuthenticated } = require('./routes/auth'); // se importa la autenticacion
 const calicataRoutes = require('./routes/calicata'); // calicatas
+const calicatasController = require('./controllers/calicatasController');
+
+
+
 
 const app = express();
 const sfrRoutes = require('./routes/sfr');
@@ -60,7 +64,14 @@ app.use('/', dashboardRoutes);
 // Servir archivos estáticos
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Formulario principal (usa el controlador → carga fundos, vigor, etc.)
+app.get('/form', ensureAuthenticated, calicatasController.showForm);
+
 app.use('/', sfrRoutes); // O usa '/sfr' si quieres un prefijo
+
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+
 
 // Iniciar el servidor
 app.listen(4000, () => {

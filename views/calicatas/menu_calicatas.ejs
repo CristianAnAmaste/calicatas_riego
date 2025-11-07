@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menú de Selección</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <div class="container d-flex justify-content-center align-items-center vh-100">
+        <div class="card shadow p-5" style="width: 100%; max-width: 700px; background-color: #f0fdf5;">
+            <h2 class="text-center text-success mb-4">🍇 ¡Bienvenido al sistema de riego, <%= usuario.usuario %>! 🍇</h2>
+            <p class="text-center text-muted mb-4">Selecciona una opción para continuar</p>
+
+            <!-- Botones principales -->
+            <div class="d-grid gap-3">
+                <a href="/calicatas/form" class="btn btn-outline-success btn-lg">Registrar Nueva Calicata</a>
+                <a href="/calicatas/registro_calicata" class="btn btn-outline-success btn-lg">Historial de Calicatas</a>
+                <a href="/calicatas/reporteGeneral" class="btn btn-outline-success btn-lg">Reporte General</a>
+                <a href="/calicatas/buscar-calicata" class="btn btn-outline-success btn-lg">Buscar Calicata por ID</a>
+                <a href="/registroSFR" class="btn btn-outline-success btn-lg">Registrar Carga SFR</a>
+                <a href="/graficobi" target="_blank" class="btn btn-outline-success btn-lg">Informe de Calicatas</a>
+          <!-- este es logeado     <a href="https://app.powerbi.com/view?r=eyJrIjoiMmFkMTg2ZTctMjNkYS00MDI5LWI2N2QtZjVkZTEzOGRjZGZjIiwidCI6IjExOWYzOTQxLWZkYTAtNDM3MS1hMTVkLWFjNmRiMWMxODEwOSIsImMiOjR9" target="_blank" class="btn btn-outline-success btn-lg">Ver Gráfico Power BI</a>-->
+            </div>
+
+            <% if (usuario.es_admin) { %>
+                <hr class="my-4">
+                <h5 class="text-center text-success">Panel de Administración</h5>
+                <div class="d-grid gap-3 mt-3">
+                    <a href="/calicatas/control" class="btn btn-warning btn-lg">Administración de Calicatas</a>
+                </div>
+            <% } %>
+
+            <div class="text-center mt-4">
+                <a href="/logout" class="btn btn-danger btn-lg">Cerrar Sesión</a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
