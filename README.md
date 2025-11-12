@@ -129,11 +129,6 @@ Comparar periodos de riego.
 
 Detectar cuarteles con riesgo hídrico o desequilibrios eléctricos.
 
-🚀 Instalación y ejecución
-# Clonar el repositorio
-git clone https://github.com/cyanez/sistema-calicatas.git
-cd sistema-calicatas
-
 # Instalar dependencias
 npm install
 
