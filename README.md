@@ -179,4 +179,4 @@ No se autoriza su reproducción ni distribución fuera de la empresa sin autoriz
 
 Cristian Yáñez
 Informatica y Desarrollo – Frutícola y Exportadora Atacama
-📧 cyanez@atacamagrapes.cl
+📧 cym@atacamagrapes.cl
