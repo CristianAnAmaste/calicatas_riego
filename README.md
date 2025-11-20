@@ -144,7 +144,7 @@ PORT=3000
 SESSION_SECRET=supersecreto
 
 # Ejecutar el servidor
-npm start
+node app.js
 
 
 Luego, abre en tu navegador:
