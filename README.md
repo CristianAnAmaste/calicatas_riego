@@ -1,10 +1,11 @@
-🌱 Sistema de Calicatas y Monitoreo Agrícola
-📋 Descripción general
+Sistema de Calicatas y Monitoreo Agrícola
+
+Descripción general
 
 El Sistema de Calicatas y Monitoreo Agrícola es una plataforma desarrollada por Cristian Yáñez para la gestión, registro y análisis de datos de riego y monitoreo de suelos en los campos de Frutícola y Exportadora Atacama.
 El sistema permite registrar calicatas, variables climáticas y monitoreos de humedad, temperatura, pH y conductividad eléctrica a distintas profundidades y lados de la planta, integrando toda la información en una base de datos central conectada a Power BI para su análisis en tiempo real.
 
-⚙️ Tecnologías utilizadas
+Tecnologías utilizadas
 Componente	Tecnología
 Backend	Node.js + Express
 Base de datos	SQL Server (SistemaRiego)
@@ -14,9 +15,10 @@ Sesiones	express-session
 Conexión DB	mssql
 Visualización de datos	Power BI Embedded
 Otros módulos	bcrypt, PDFKit, XLSX, dotenv
-🧱 Arquitectura general
 
-El sistema sigue una arquitectura MVC (Modelo–Vista–Controlador):
+Arquitectura general
+
+El sistema sigue una arquitectura Modelo–Vista–Controlador:
 
 SistemaCalicatas/
 │
@@ -52,7 +54,8 @@ SistemaCalicatas/
 ├── package.json
 └── README.md
 
-🧩 Estructura de la base de datos
+Estructura de la base de datos
+
 Tablas principales
 
 GEN_FUNDO: Identifica el fundo (unidad productiva principal).
@@ -75,8 +78,8 @@ codigo_cuartel, sdp, CSG, fecha, usuario.
 
 MONI_DETALLEMONITOREO: Datos específicos del monitoreo por profundidad y lado (OLR, LLR, PLT).
 
-🔄 Funcionalidades principales
-🌿 Módulo de Calicatas
+Funcionalidades principales
+Módulo de Calicatas
 
 Registro de calicatas con selección dinámica de:
 
@@ -96,7 +99,7 @@ Exportación de datos a Excel.
 
 Visualización en Power BI.
 
-🪴 Módulo de Monitoreo
+Módulo de Monitoreo
 
 Registro de monitoreos de plagas, humedad y CSG (Código Sanitario del Cuartel).
 
@@ -108,7 +111,7 @@ Actualización automática del atributo CSG en registros existentes.
 
 Reportes comparativos por fecha, cuartel y plaga.
 
-🔐 Autenticación y control de usuarios
+Autenticación y control de usuarios
 
 Login con validación contra SQL Server (calidad_usuarios o usuarios_sistema).
 
@@ -118,7 +121,7 @@ Sesiones persistentes con express-session.
 
 Rutas protegidas mediante ensureAuthenticated.
 
-📊 Integración con Power BI
+Integración con Power BI
 
 El sistema genera vistas SQL (VistaCalicataProfundidad, VistaPivotadaCalicatas, VistaMonitoreoDetallado) conectadas mediante Gateway a Power BI.
 Esto permite:
@@ -145,20 +148,21 @@ npm start
 
 
 Luego, abre en tu navegador:
-👉 http://localhost:3000
+http://localhost:3000
 
-🧪 Scripts disponibles
+Scripts disponibles
 npm run dev     # Ejecuta en modo desarrollo con nodemon
 npm start       # Ejecuta en modo producción
 
-📂 Archivos destacados
+Archivos destacados
 Archivo	Descripción
 calicatasModels.js	Funciones para CRUD de calicatas y carga de combos dinámicos.
 monitoreoModels.js	Funciones para carga y actualización de monitoreos.
 ver_calicata.ejs	Vista detallada de calicatas con matrices por sección (Humedad, pH, CE).
 editar_calicata.ejs	Vista para edición con formularios dinámicos.
 plagas.js	Controlador de módulo de plagas.
-💾 Conexión a Power BI
+
+Conexión a Power BI
 
 Para habilitar el reporte dinámico, se debe:
 
@@ -168,15 +172,13 @@ Configurar Gateway en Power BI Service.
 
 Usar modo DirectQuery para visualización en tiempo real.
 
-Insertar iframe con token en el dashboard interno de la app.
-
-📄 Licencia
+Licencia
 
 Este proyecto es de uso interno de Frutícola y Exportadora Atacama.
 No se autoriza su reproducción ni distribución fuera de la empresa sin autorización.
 
-✍️ Autor
+Autor
 
 Cristian Yáñez
 Informatica y Desarrollo – Frutícola y Exportadora Atacama
-📧 cym@atacamagrapes.cl
+cym@atacamagrapes.cl
