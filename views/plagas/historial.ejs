@@ -449,10 +449,37 @@
   function clasificarPresion(etapa, pos, ratioEntero){
     const r = Number(ratioEntero)||0;
     if (r <= 0) return 'Nula';
-    if (etapa === 'ovisaco'){
-      if (pos==='bc' || pos==='bb'){ if (r<=5)  return 'Baja'; if (r<=15) return 'Media'; return 'Alta'; }
-      if (pos==='h'  || pos==='r' ){ if (r===1) return 'Baja'; if (r===2)  return 'Media'; return 'Alta'; }
+if (etapa === 'ovisaco'){
+    
+    // Bajo corteza
+    if (pos==='bc'){ 
+      if (r === 1 || r <= 5) return 'Baja'; 
+      if (r <= 15) return 'Media'; 
+      return 'Alta'; 
     }
+
+    // Base brote
+    if (pos==='bb'){
+      if (r === 1) return 'Baja';
+      if (r >= 2 && r <= 5) return 'Media';
+      return 'Alta';
+    }
+
+    // Hojas
+    if (pos==='h'){
+      if (r === 1) return 'Baja';
+      if (r === 2) return 'Media';
+      return 'Alta';
+    }
+
+    // Racimos
+    if (pos==='r'){
+      if (r === 1) return 'Baja';
+      if (r === 2) return 'Media';
+      return 'Alta';
+    }
+}
+
     if (etapa === 'ninfa'){
       if (pos==='bc'){ if (r<=5)  return 'Baja'; if (r<=15) return 'Media'; return 'Alta'; }
       if (pos==='bb'){ if (r===1) return 'Baja'; if (r===2)  return 'Media'; return 'Alta'; }
