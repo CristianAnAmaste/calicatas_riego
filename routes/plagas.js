@@ -162,6 +162,7 @@ router.get('/getMonitoreadores', ensureAuthenticated, ensureMonitoreo, async (re
   }
 });
 /* =========================
+ * Helpers de columnas y utilidades
  * ========================= */
 async function getTableCols(tx, table) {
   const rs = await new sql.Request(tx)
@@ -191,9 +192,10 @@ function detectImageMime(buf) {
  * Resolver cuartel / SDP
  * ========================= */
 // Resolver por CODIGO (sin usar gen_cuartel en la entrada) – intersección estricta
+// Resolver por CODIGO (sin usar gen_cuartel en la entrada) – intersección estricta
 async function resolveCodigoYSdpByCodigo(tx, f, c, v, codigoInput) {
   const codigoTrim = String(codigoInput || '').trim();
-  if (!codigoTrim) return { codigoCuartel: null, gen_cuartel: null, sdp: null };
+  if (!codigoTrim) return { codigoCuartel: null, gen_cuartel: null, sdp: null, csg: null };
 
   // 1) Ubicar el cuartel exacto por F/C/V + CODIGO (normalizado)
   const cuRow = await new sql.Request(tx)
@@ -212,20 +214,26 @@ async function resolveCodigoYSdpByCodigo(tx, f, c, v, codigoInput) {
 
   const gen_cuartel = cuRow.recordset[0]?.gen_cuartel ?? null;
   const codigoCuartel = cuRow.recordset[0]?.CODIGO || null;
-  if (!gen_cuartel || !codigoCuartel) return { codigoCuartel: null, gen_cuartel: null, sdp: null };
+  if (!gen_cuartel || !codigoCuartel) {
+    return { codigoCuartel: null, gen_cuartel: null, sdp: null, csg: null };
+  }
 
-  // 2) Descubrir columnas reales en tablas de SDP
+  // 2) Descubrir columnas reales en tablas de SDP / CSG
   const tablaPrueba = 'MONI_SDPPRUEBA2';
-  const tablaMapeo  = 'MONI_CUARTELSDPMONI';
+  const tablaMapeo  = 'MONI_CUARTELSDPMONI2';
 
   const sdpPruebaCol = await findCol(tx, tablaPrueba, ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const sdpMapCol    = await findCol(tx, tablaMapeo,  ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const codeMapCol   = await findCol(tx, tablaMapeo,  ['codigo_cuartel','cod_cuartel','cuartel_codigo','codigo','codigocuartel']);
+  const csgMapCol    = await findCol(tx, tablaMapeo,  ['csg','CSG','csg_moni']);  // ⭐ CSG
 
   if (!sdpPruebaCol || !sdpMapCol || !codeMapCol) {
     // no podemos resolver con seguridad
-    return { codigoCuartel, gen_cuartel, sdp: null };
+    return { codigoCuartel, gen_cuartel, sdp: null, csg: null };
   }
+
+  // Por si acaso, si no encontramos CSG, igual resolvemos SDP
+  const selectCsg = csgMapCol ? `, M.${csgMapCol} AS csg` : '';
 
   // 3) Intersección estricta: (F/C/V) de PRUEBA ∩ (código) de MAPEO
   const match = await new sql.Request(tx)
@@ -239,7 +247,9 @@ async function resolveCodigoYSdpByCodigo(tx, f, c, v, codigoInput) {
         FROM ${tablaPrueba}
         WHERE gen_fundo=@f AND gen_campo=@c AND gen_variedad=@v
       )
-      SELECT TOP 1 M.${sdpMapCol} AS sdp
+      SELECT TOP 1 
+        M.${sdpMapCol} AS sdp
+        ${selectCsg}
       FROM ${tablaMapeo} M
       JOIN SDPS S
         ON UPPER(LTRIM(RTRIM(CAST(M.${sdpMapCol} AS NVARCHAR(100))))) = S.sdp
@@ -247,34 +257,49 @@ async function resolveCodigoYSdpByCodigo(tx, f, c, v, codigoInput) {
       ORDER BY TRY_CONVERT(INT, M.${sdpMapCol}) ASC, M.${sdpMapCol} ASC
     `);
 
-  const sdp = match.recordset[0]?.sdp || null;
-  return { codigoCuartel, gen_cuartel, sdp };
+  const row = match.recordset[0] || {};
+  const sdp = row.sdp || null;
+  const csg = row.csg || null;
+
+  return { codigoCuartel, gen_cuartel, sdp, csg };
 }
 
 // Resolver por ID de cuartel si te llega gen_cuartel (estricto también)
 async function resolveCodigoYSdpById(tx, f, c, v, cu) {
   const codeRow = await new sql.Request(tx)
-    .input('f', sql.Int, f).input('c', sql.Int, c).input('v', sql.Int, v).input('cu', sql.Int, cu)
+    .input('f', sql.Int, f)
+    .input('c', sql.Int, c)
+    .input('v', sql.Int, v)
+    .input('cu', sql.Int, cu)
     .query(`
       SELECT TOP 1 LTRIM(RTRIM(CODIGO)) AS CODIGO
       FROM GEN_CUARTEL
       WHERE gen_fundo=@f AND gen_campo=@c AND gen_variedad=@v AND gen_cuartel=@cu
     `);
+
   const codigoCuartel = codeRow.recordset[0]?.CODIGO || null;
-  if (!codigoCuartel) return { codigoCuartel: null, gen_cuartel: cu, sdp: null };
+  if (!codigoCuartel) {
+    return { codigoCuartel: null, gen_cuartel: cu, sdp: null, csg: null };
+  }
 
   const tablaPrueba = 'MONI_SDPPRUEBA2';
-  const tablaMapeo  = 'MONI_CUARTELSDPMONI';
+  const tablaMapeo  = 'MONI_CUARTELSDPMONI2';
+
   const sdpPruebaCol = await findCol(tx, tablaPrueba, ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const sdpMapCol    = await findCol(tx, tablaMapeo,  ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const codeMapCol   = await findCol(tx, tablaMapeo,  ['codigo_cuartel','cod_cuartel','cuartel_codigo','codigo','codigocuartel']);
+  const csgMapCol    = await findCol(tx, tablaMapeo,  ['csg','CSG','csg_moni']);  // ⭐ CSG
 
   if (!sdpPruebaCol || !sdpMapCol || !codeMapCol) {
-    return { codigoCuartel, gen_cuartel: cu, sdp: null };
+    return { codigoCuartel, gen_cuartel: cu, sdp: null, csg: null };
   }
 
+  const selectCsg = csgMapCol ? `, M.${csgMapCol} AS csg` : '';
+
   const match = await new sql.Request(tx)
-    .input('f', sql.Int, f).input('c', sql.Int, c).input('v', sql.Int, v)
+    .input('f', sql.Int, f)
+    .input('c', sql.Int, c)
+    .input('v', sql.Int, v)
     .input('codigo', sql.NVarChar(100), codigoCuartel)
     .query(`
       ;WITH SDPS AS (
@@ -282,7 +307,9 @@ async function resolveCodigoYSdpById(tx, f, c, v, cu) {
         FROM ${tablaPrueba}
         WHERE gen_fundo=@f AND gen_campo=@c AND gen_variedad=@v
       )
-      SELECT TOP 1 M.${sdpMapCol} AS sdp
+      SELECT TOP 1 
+        M.${sdpMapCol} AS sdp
+        ${selectCsg}
       FROM ${tablaMapeo} M
       JOIN SDPS S
         ON UPPER(LTRIM(RTRIM(CAST(M.${sdpMapCol} AS NVARCHAR(100))))) = S.sdp
@@ -290,8 +317,11 @@ async function resolveCodigoYSdpById(tx, f, c, v, cu) {
       ORDER BY TRY_CONVERT(INT, M.${sdpMapCol}) ASC, M.${sdpMapCol} ASC
     `);
 
-  const sdp = match.recordset[0]?.sdp || null;
-  return { codigoCuartel, gen_cuartel: cu, sdp };
+  const row = match.recordset[0] || {};
+  const sdp = row.sdp || null;
+  const csg = row.csg || null;
+
+  return { codigoCuartel, gen_cuartel: cu, sdp, csg };
 }
 
 /* =========================
@@ -317,29 +347,31 @@ router.post(
         id_monitoreador
       } = body;
 
-
       // Buffers de imágenes
       const img1 = req.files?.imagen?.[0]?.buffer || null;
       const img2 = req.files?.seg_imagen?.[0]?.buffer || null;
       const img3 = req.files?.terc_imagen?.[0]?.buffer || null;
-// 🔽 NUEVO: versiones optimizadas (más livianas)
-        const [img1Opt, img2Opt, img3Opt] = await Promise.all([
-          optimizeImageBuffer(img1),
-          optimizeImageBuffer(img2),
-          optimizeImageBuffer(img3),
-        ]);
 
-        // (opcional) logs
-        try {
-          console.log('[INSERT imgs orig/opt]', {
-            i1: img1?.length || 0, i1o: img1Opt?.length || 0,
-            i2: img2?.length || 0, i2o: img2Opt?.length || 0,
-            i3: img3?.length || 0, i3o: img3Opt?.length || 0,
-          });
-        } catch {}
+      // 🔽 NUEVO: versiones optimizadas (más livianas)
+      const [img1Opt, img2Opt, img3Opt] = await Promise.all([
+        optimizeImageBuffer(img1),
+        optimizeImageBuffer(img2),
+        optimizeImageBuffer(img3),
+      ]);
+
+      // (opcional) logs
+      try {
+        console.log('[INSERT imgs orig/opt]', {
+          i1: img1?.length || 0, i1o: img1Opt?.length || 0,
+          i2: img2?.length || 0, i2o: img2Opt?.length || 0,
+          i3: img3?.length || 0, i3o: img3Opt?.length || 0,
+        });
+      } catch {}
 
       let detalles = body.detalles;
-      if (typeof detalles === 'string') { try { detalles = JSON.parse(detalles); } catch { detalles = []; } }
+      if (typeof detalles === 'string') {
+        try { detalles = JSON.parse(detalles); } catch { detalles = []; }
+      }
       if (!Array.isArray(detalles)) detalles = [];
 
       const pool = await poolPromise;
@@ -351,17 +383,19 @@ router.post(
         const c = Number(gen_campo);
         const v = Number(gen_variedad);
 
-        // Resolver cuartel
-        let codigoCuartel, sdp, cuResolved;
+        // Resolver cuartel + SDP + CSG ⭐
+        let codigoCuartel, sdp, csg, cuResolved;
         if (codigo_cuartel && String(codigo_cuartel).trim()) {
           const r = await resolveCodigoYSdpByCodigo(tx, f, c, v, codigo_cuartel);
           codigoCuartel = r.codigoCuartel;
           sdp           = r.sdp;
+          csg           = r.csg;
           cuResolved    = r.gen_cuartel;
         } else if (gen_cuartel) {
           const r = await resolveCodigoYSdpById(tx, f, c, v, Number(gen_cuartel));
           codigoCuartel = r.codigoCuartel;
           sdp           = r.sdp;
+          csg           = r.csg;
           cuResolved    = r.gen_cuartel;
         } else {
           throw new Error('Debe enviar "codigo_cuartel" o "gen_cuartel".');
@@ -374,6 +408,7 @@ router.post(
         // Detectar columnas reales en cabecera
         const cabCols       = await getTableCols(tx, 'moni_cabeceramonitoreo');
         const hasSdpInCab   = hasCol(cabCols, 'sdp');
+        const hasCsgInCab   = hasCol(cabCols, 'csg'); // ⭐ mirar CSG en cabecera
         const hasMoniInCab  = hasCol(cabCols, 'id_monitoreador');
         const hasImg2InCab  = hasCol(cabCols, 'seg_imagenmonitoreo');
         const hasImg3InCab  = hasCol(cabCols, 'terc_imagenmonitoreo');
@@ -397,11 +432,18 @@ router.post(
         if (hasSdpInCab) {
           reqIns.input('sdp', sql.VarChar(50), (sdp != null ? String(sdp) : null));
         }
+        if (hasCsgInCab) { // ⭐ param CSG
+          reqIns.input('csg', sql.VarChar(50), (csg != null ? String(csg) : null));
+        }
         if (hasMoniInCab) {
           reqIns.input('id_monitoreador', sql.Int, Number(id_monitoreador) || null);
         }
-        if (hasImg2InCab) reqIns.input('seg_imagenmonitoreo',  sql.VarBinary(sql.MAX), img2Opt);
-        if (hasImg3InCab) reqIns.input('terc_imagenmonitoreo', sql.VarBinary(sql.MAX), img3Opt);
+        if (hasImg2InCab) {
+          reqIns.input('seg_imagenmonitoreo',  sql.VarBinary(sql.MAX), img2Opt);
+        }
+        if (hasImg3InCab) {
+          reqIns.input('terc_imagenmonitoreo', sql.VarBinary(sql.MAX), img3Opt);
+        }
 
         // Construcción dinámica de columnas/valores (evita duplicar SQL)
         const cols = [
@@ -409,6 +451,7 @@ router.post(
           ...(hasMoniInCab ? ['id_monitoreador'] : []),
           'gen_fundo','gen_campo','gen_variedad','gen_cuartel', codigoCabCol,
           ...(hasSdpInCab ? ['sdp'] : []),
+          ...(hasCsgInCab ? ['csg'] : []), // ⭐ columna CSG
           'cant_plantas','id_estadofenologico','fecha_monitoreo','fecha_registro',
           'observaciones',
           'imagenmonitoreo',
@@ -421,6 +464,7 @@ router.post(
           ...(hasMoniInCab ? ['@id_monitoreador'] : []),
           '@gen_fundo','@gen_campo','@gen_variedad','@gen_cuartel','@codigo_cuartel',
           ...(hasSdpInCab ? ['@sdp'] : []),
+          ...(hasCsgInCab ? ['@csg'] : []), // ⭐ valor CSG
           '@cant_plantas','@id_estadofenologico','@fecha_monitoreo','SYSDATETIME()',
           '@observaciones',
           '@imagenmonitoreo',
@@ -454,7 +498,10 @@ router.post(
         }
 
         await tx.commit();
-        console.log(`[PLAGAS] Monitoreo ${id_monitoreo} → CODIGO=${codigoCuartel} → SDP=${sdp ?? '(null)'} (sdp_en_cab=${hasSdpInCab})`);
+        console.log(
+          `[PLAGAS] Monitoreo ${id_monitoreo} → CODIGO=${codigoCuartel} ` +
+          `→ SDP=${sdp ?? '(null)'} → CSG=${csg ?? '(null)'} (sdp_en_cab=${hasSdpInCab})`
+        );
         res.redirect(`/plagas/datosmonitoreo?id=${id_monitoreo}`);
       } catch (errTx) {
         await tx.rollback();
@@ -475,7 +522,8 @@ router.get('/historial', ensureAuthenticated, ensureMonitoreo, async (req, res) 
     let {
       gen_fundo, gen_campo, gen_variedad,
       fecha_inicio, fecha_fin,
-      id_monitoreador,       // 👈 NUEVO
+      id_monitoreador,
+      sdp,       // 👈 NUEVO
       filtrar,
       pagina = '1'
     } = req.query;
@@ -504,7 +552,7 @@ router.get('/historial', ensureAuthenticated, ensureMonitoreo, async (req, res) 
       ORDER BY nombre_monitoreador
     `)).recordset;
 
-    const hayFiltros = Boolean(gen_fundo || gen_campo || gen_variedad || fecha_inicio || fecha_fin || id_monitoreador);
+    const hayFiltros = Boolean(gen_fundo || gen_campo || gen_variedad || fecha_inicio || fecha_fin || id_monitoreador || sdp);
 
     const r = pool.request();
     let qBase = `
@@ -530,6 +578,12 @@ router.get('/historial', ensureAuthenticated, ensureMonitoreo, async (req, res) 
     if (fecha_fin)    { qBase += ' AND MC.fecha_monitoreo <= @ff'; r.input('ff', sql.Date, fecha_fin); }
     // ✅ NUEVO filtro por monitoreador
     if (id_monitoreador) { qBase += ' AND MC.id_monitoreador = @idm'; r.input('idm', sql.Int, Number(id_monitoreador)); }
+    // ✅ NUEVO filtro por SDP
+    if (sdp) {
+      qBase += ' AND MC.sdp = @sdp';
+      r.input('sdp', sql.VarChar(50), sdp.trim());
+    }
+
 
     let registros = [];
     let hasNext = false;
@@ -545,6 +599,7 @@ router.get('/historial', ensureAuthenticated, ensureMonitoreo, async (req, res) 
     MC.id_estadofenologico,
     EF.nom_estadofenologico AS nombre_estadofenologico,
     MC.sdp,
+    MC.CSG AS csg,                    -- 👈 NUEVO AGREGADO AQUÍ
     F.Nombre AS nombre_fundo,
     C.Nombre AS nombre_campo,
     V.Nombre AS nombre_variedad,
@@ -557,6 +612,7 @@ router.get('/historial', ensureAuthenticated, ensureMonitoreo, async (req, res) 
   ${qBase}
   ORDER BY MC.fecha_monitoreo DESC
 `;
+
       if (!hayFiltros) {
         q += ` OFFSET ${(page - 1) * pageSize} ROWS FETCH NEXT ${pageSize} ROWS ONLY`;
       }
@@ -575,7 +631,8 @@ router.get('/historial', ensureAuthenticated, ensureMonitoreo, async (req, res) 
         gen_variedad: gen_variedad || '',
         fecha_inicio: fecha_inicio || '',
         fecha_fin: fecha_fin || '',
-        id_monitoreador: id_monitoreador || '' // 👈 guardar selección
+        id_monitoreador: id_monitoreador || '', // 👈 guardar selección
+        sdp: sdp || '' 
       },
       filtrar: !!filtrar,
       pagina: page,
@@ -1033,7 +1090,7 @@ router.get('/exportExcel', ensureAuthenticated, ensureMonitoreo, async (req, res
       { header: 'Monitoreador',       key: 'monitoreador',     width: 22 },
       { header: 'Cant. plantas',      key: 'plantas',          width: 14 },
       { header: 'Total plaga',        key: 'total',            width: 12 },
-      { header: 'Presión (bich/pl)',  key: 'presion',          width: 16 },
+      { header: 'Presión (plaga/planta)',  key: 'presion',          width: 16 },
       { header: 'Estado fenológico',  key: 'fenologico',       width: 24 },
       { header: 'Observaciones',      key: 'obs',              width: 42 },
     ];
@@ -1227,7 +1284,7 @@ router.get('/monitoreolisto', ensureAuthenticated, ensureMonitoreo, async (req, 
 // ✅ en routes/plagas.js (ruta /api/monitoreos)
 router.get('/api/monitoreos', ensureAuthenticated, async (req, res) => {
   try {
-    const { gen_fundo, gen_campo, gen_variedad, id_variedad, fecha_inicio, fecha_fin, id_monitoreador } = req.query; // 👈 añade id_monitoreador
+    const { gen_fundo, gen_campo, gen_variedad, id_variedad, fecha_inicio, fecha_fin, id_monitoreador, sdp } = req.query; // 👈 añade id_monitoreador
     const pool = await poolPromise;
     const r = pool.request();
 
@@ -1241,6 +1298,7 @@ let q = `
     V.Nombre AS nombre_variedad,
     COALESCE(MC.codigo_cuartel, Q.CODIGO) AS codigo_cuartel,
     MC.sdp,
+    MC.CSG AS csg, 
     MC.cant_plantas,
     MC.id_estadofenologico,
     EF.nom_estadofenologico AS nombre_estadofenologico,
@@ -1293,6 +1351,10 @@ let q = `
     if (fecha_fin)    { q += ' AND MC.fecha_monitoreo <= @ff'; r.input('ff', sql.Date, fecha_fin); }
     // ✅ NUEVO filtro por monitoreador
     if (id_monitoreador) { q += ' AND MC.id_monitoreador = @idm'; r.input('idm', sql.Int, Number(id_monitoreador)); }
+    if (sdp != null && String(sdp).trim() !== '') {
+      q += ' AND LTRIM(RTRIM(MC.sdp)) = LTRIM(RTRIM(@sdp))';
+      r.input('sdp', sql.VarChar(50), String(sdp).trim());
+    }
 
     q += ' ORDER BY MC.fecha_monitoreo DESC';
 
