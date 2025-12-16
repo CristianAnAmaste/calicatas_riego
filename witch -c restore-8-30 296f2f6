@@ -1,0 +1,14 @@
+[33m0ab30b5[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/agregar-csg[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{0}: checkout: moving from main to feature/agregar-csg
+[33m0ab30b5[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/agregar-csg[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{1}: merge feature/csg-sdp: Merge made by the 'ort' strategy.
+[33m37c394c[m HEAD@{2}: pull: Fast-forward
+[33md49e20f[m HEAD@{3}: checkout: moving from feature/csg-sdp to main
+[33m6cff4ec[m[33m ([m[1;31morigin/feature/csg-sdp[m[33m, [m[1;32mfeature/csg-sdp[m[33m)[m HEAD@{4}: commit: Actualización en historial de plagas
+[33md49e20f[m HEAD@{5}: checkout: moving from main to feature/csg-sdp
+[33md49e20f[m HEAD@{6}: merge restore-11am: Merge made by the 'ort' strategy.
+[33mef73f95[m[33m ([m[1;31morigin/restore-11am[m[33m)[m HEAD@{7}: checkout: moving from restore-11am to main
+[33m296f2f6[m HEAD@{8}: commit: cambios antes de cargar al main
+[33mef73f95[m[33m ([m[1;31morigin/restore-11am[m[33m)[m HEAD@{9}: checkout: moving from restore-11am to restore-11am
+[33mef73f95[m[33m ([m[1;31morigin/restore-11am[m[33m)[m HEAD@{10}: checkout: moving from main to restore-11am
+[33mef73f95[m[33m ([m[1;31morigin/restore-11am[m[33m)[m HEAD@{11}: reset: moving to HEAD
+[33mef73f95[m[33m ([m[1;31morigin/restore-11am[m[33m)[m HEAD@{12}: Branch: renamed refs/heads/master to refs/heads/main
+[33mef73f95[m[33m ([m[1;31morigin/restore-11am[m[33m)[m HEAD@{14}: commit (initial): estructura inicial del proyecto con .gitignore

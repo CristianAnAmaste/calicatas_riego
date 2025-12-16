@@ -43,77 +43,92 @@
         <div class="card-body">
         <form id="filtroForm" action="/plagas/historial" method="GET" class="row g-3">
           <input type="hidden" name="filtrar" value="1" />
-                  <!-- Fila 1: Fundo, Campo, Variedad, Monitoreador -->
-                  <div class="col-12 col-md-3">
-                    <label class="form-label text-success">Fundo</label>
-                    <select id="fundoSelect" name="gen_fundo" class="form-select">
-                      <option value="">Todos</option>
-                      <% (fundos || []).forEach(f => { %>
-                        <option value="<%= f.id_fundo %>" <%= (filtros && String(filtros.gen_fundo||'')===String(f.id_fundo)) ? 'selected' : '' %>>
-                          <%= f.nombre_fundo %>
-                        </option>
-                      <% }) %>
-                    </select>
-                  </div>
+<form id="filtroForm" action="/plagas/historial" method="GET" class="row g-3">
+  <input type="hidden" name="filtrar" value="1" />
 
-                  <div class="col-12 col-md-3">
-                    <label class="form-label text-success">Campo</label>
-                    <select id="campoSelect" name="gen_campo" class="form-select" <%= (filtros && filtros.gen_fundo) ? '' : 'disabled' %>>
-                      <option value="">Todos</option>
-                    </select>
-                  </div>
+  <!-- ================= FILA 1 ================= -->
+  <div class="col-12 col-md-3">
+    <label class="form-label text-success">Fundo</label>
+    <select id="fundoSelect" name="gen_fundo" class="form-select">
+      <option value="">Todos</option>
+      <% (fundos || []).forEach(f => { %>
+        <option value="<%= f.id_fundo %>" <%= filtros?.gen_fundo==f.id_fundo ? 'selected' : '' %>>
+          <%= f.nombre_fundo %>
+        </option>
+      <% }) %>
+    </select>
+  </div>
 
-                  <div class="col-12 col-md-3">
-                    <label class="form-label text-success">Variedad</label>
-                    <select id="variedadSelect" name="gen_variedad" class="form-select" <%= (filtros && filtros.gen_campo) ? '' : 'disabled' %>>
-                      <option value="">Todas</option>
-                    </select>
-                  </div>
+  <div class="col-12 col-md-3">
+    <label class="form-label text-success">Campo</label>
+    <select id="campoSelect" name="gen_campo" class="form-select" <%= filtros?.gen_fundo ? '' : 'disabled' %>>
+      <option value="">Todos</option>
+    </select>
+  </div>
 
-                  <div class="col-12 col-md-3">
-                    <label class="form-label text-success">Monitoreador</label>
-                    <select id="monitoreadorSelect" name="id_monitoreador" class="form-select">
-                      <option value="">Todos</option>
-                      <% (monitoreadores || []).forEach(m => { %>
-                        <option value="<%= m.id_monitoreador %>"
-                          <%= (filtros && String(filtros.id_monitoreador||'')===String(m.id_monitoreador)) ? 'selected' : '' %>>
-                          <%= m.nombre_monitoreador %>
-                        </option>
-                      <% }) %>
-                    </select>
-                  </div>
+  <div class="col-12 col-md-3">
+    <label class="form-label text-success">Variedad</label>
+    <select id="variedadSelect" name="gen_variedad" class="form-select" <%= filtros?.gen_campo ? '' : 'disabled' %>>
+      <option value="">Todas</option>
+    </select>
+  </div>
 
-                  <!-- Fila 2: Desde, Hasta -->
-                  <div class="col-12 col-md-6">
-                    <label class="form-label text-success">Desde (fecha monitoreo)</label>
-                    <input type="date" id="fechaIni" name="fecha_inicio" class="form-control"
-                          value="<%= filtros && filtros.fecha_inicio ? filtros.fecha_inicio : '' %>">
-                  </div>
+  <div class="col-12 col-md-3">
+    <label class="form-label text-success">Monitoreador</label>
+    <select id="monitoreadorSelect" name="id_monitoreador" class="form-select">
+      <option value="">Todos</option>
+      <% (monitoreadores || []).forEach(m => { %>
+        <option value="<%= m.id_monitoreador %>" <%= filtros?.id_monitoreador==m.id_monitoreador ? 'selected' : '' %>>
+          <%= m.nombre_monitoreador %>
+        </option>
+      <% }) %>
+    </select>
+  </div>
 
-                  <div class="col-12 col-md-6">
-                    <label class="form-label text-success">Hasta (fecha monitoreo)</label>
-                    <input type="date" id="fechaFin" name="fecha_fin" class="form-control"
-                          value="<%= filtros && filtros.fecha_fin ? filtros.fecha_fin : '' %>">
-                  </div>
+  <!-- ================= FILA 2 ================= -->
+  <div class="col-12 col-md-4">
+    <label class="form-label text-success">SDP</label>
+    <input type="text"
+           name="sdp"
+           class="form-control"
+           placeholder="Ej: 60187"
+           value="<%= filtros?.sdp || '' %>">
+  </div>
 
-          <div class="col-12 d-flex gap-2 sticky-actions">
-            <button type="submit" class="btn btn-success">
-              <i class="bi bi-search"></i> Filtrar
-            </button>
-            <a href="/plagas/historial" class="btn btn-outline-success">
-              <i class="bi bi-eraser"></i> Limpiar
-            </a>
-            <button type="button" id="exportarXLS" class="btn btn-success ms-auto">
-                <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
-            </button>
-          <button type="button" id="exportarPDF"
-                  class="btn btn-outline-danger ms-auto d-inline-flex align-items-center gap-2">
-            <span class="pdf-icon bg-danger text-white d-inline-flex align-items-center justify-content-center">
-              <i class="bi bi-filetype-pdf"></i>
-            </span>
-            <span class="text-danger">Exportar PDF</span>
-          </button>
-          </div>
+  <div class="col-12 col-md-4">
+    <label class="form-label text-success">Desde</label>
+    <input type="date" id="fechaIni" name="fecha_inicio" class="form-control"
+           value="<%= filtros?.fecha_inicio || '' %>">
+  </div>
+
+  <div class="col-12 col-md-4">
+    <label class="form-label text-success">Hasta</label>
+    <input type="date" id="fechaFin" name="fecha_fin" class="form-control"
+           value="<%= filtros?.fecha_fin || '' %>">
+  </div>
+
+  <!-- ================= FILA 3 ================= -->
+  <div class="col-12 d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
+    <button type="submit" class="btn btn-success">
+      <i class="bi bi-search"></i> Filtrar
+    </button>
+
+    <a href="/plagas/historial" class="btn btn-outline-success">
+      <i class="bi bi-eraser"></i> Limpiar
+    </a>
+
+    <div class="ms-auto d-flex gap-2">
+      <button type="button" id="exportarXLS" class="btn btn-success">
+        <i class="bi bi-file-earmark-spreadsheet"></i> Excel
+      </button>
+
+      <button type="button" id="exportarPDF" class="btn btn-outline-danger">
+        <i class="bi bi-filetype-pdf"></i> PDF
+      </button>
+    </div>
+  </div>
+</form>
+
         </form>
       </div>
     </div>
@@ -135,7 +150,7 @@
                 <th>SDP</th>
                 <th>Monitoreador</th>
                 <th class="text-end" style="width:120px;">Cant. plantas</th>
-                <th class="text-end" style="width:160px;">Presión (bichos/planta)</th>
+                <th class="text-end" style="width:160px;">Presión (Insectos/planta)</th>
                 <th style="width:170px;">Estado fenológico</th>
                 <th style="width:120px;"></th>
               </tr>
@@ -152,9 +167,16 @@
                   }catch(e){ return String(d||''); }
                 }
                 // 👇 incluye id_monitoreador en la detección de filtros activos
-                const hayFiltros = !!(filtros && (filtros.gen_fundo || filtros.gen_campo || filtros.gen_variedad || filtros.fecha_inicio || filtros.fecha_fin || filtros.id_monitoreador));
-              %>
-
+                const hayFiltros = !!(filtros && (
+                    filtros.gen_fundo ||
+                    filtros.gen_campo ||
+                    filtros.gen_variedad ||
+                    filtros.fecha_inicio ||
+                    filtros.fecha_fin ||
+                    filtros.id_monitoreador ||
+                    filtros.sdp              // 👈 AÑADIDO
+                  ));
+                %>
               <% if (!hayFiltros && !filtrar) { %>
                 <tr>
                   <td colspan="11" class="text-center py-4">
@@ -222,7 +244,8 @@
               if (filtros.gen_variedad) p.set('gen_variedad', filtros.gen_variedad);
               if (filtros.fecha_inicio) p.set('fecha_inicio', filtros.fecha_inicio);
               if (filtros.fecha_fin)    p.set('fecha_fin', filtros.fecha_fin);
-              if (filtros.id_monitoreador) p.set('id_monitoreador', filtros.id_monitoreador); // 👈 NUEVO
+              if (filtros.id_monitoreador) p.set('id_monitoreador', filtros.id_monitoreador);
+              if (filtros.sdp) p.set('sdp', filtros.sdp);   // 👈 NUEVO
               p.set('filtrar','1');
               p.set('pagina', overrides.pagina);
               return p.toString();
@@ -527,47 +550,69 @@ if (etapa === 'ovisaco'){
     };
   }
   function buildFicha(mon, matriz){
-    const totalB = Number.isFinite(Number(mon.total_bichos)) ? Number(mon.total_bichos) : sumMatriz(matriz||{});
-    const obsTxt = safeTxt(mon.observaciones);
+  const totalB = Number.isFinite(Number(mon.total_bichos)) ? Number(mon.total_bichos) : sumMatriz(matriz||{});
+  const obsTxt = safeTxt(mon.observaciones);
 
-    const info = {
-      table:{
-        widths:[90,'*',90,'*'],
-        body:[
-          [
-            {text:`Monitoreo #${safeTxt(mon.id_monitoreo)} — ${fmtDateYMD(mon.fecha||mon.fecha_monitoreo)}`, colSpan:2, style:'fichaTitle'}, {},
-            {text:`Total plaga: ${totalB}`, colSpan:2, style:'fichaTitle', alignment:'right'}, {}
-          ],
-          [{text:'Fundo', style:'kvKey'}, {text:safeTxt(mon.nombre_fundo), style:'kvVal'},
-           {text:'Variedad', style:'kvKey'}, {text:safeTxt(mon.nombre_variedad), style:'kvVal'}],
-          [{text:'Productor', style:'kvKey'}, {text:safeTxt(mon.nombre_campo), style:'kvVal'},
-           {text:'Cuartel', style:'kvKey'}, {text:safeTxt(mon.codigo_cuartel), style:'kvVal'}],
-          [{text:'Monitoreador', style:'kvKey'}, {text:safeTxt(mon.nombre_monitoreador), style:'kvVal'},
-           {text:'', style:'kvKey'}, {text:'', style:'kvVal'}],
-          [{text:'SDP', style:'kvKey'}, {text:safeTxt(mon.sdp), style:'kvVal'},
-           {text:'Cant. plantas revisadas', style:'kvKey'}, {text:safeTxt(mon.cant_plantas), style:'kvVal'}],
-          [{text:'Estado fenológico', style:'kvKey'}, {text:safeTxt(mon.nombre_estadofenologico), style:'kvVal'},
-           {text:'',style:'kvKey'}, {text:'',style:'kvVal'}],
-          ...(obsTxt ? [[{text:'Obs.', style:'kvKey'}, {text:obsTxt, colSpan:3, style:'kvVal'}, {}, {}]] : [])
-        ]
-      },
-      layout: tightLines
-    };
+  // 🔥 helper para agregar filas solo si tienen datos
+  const row = (label, val, label2='', val2='') => {
+    const empty = (v) => v === null || v === undefined || v === '';
+    if (empty(val) && empty(val2)) return null;
+    return [
+      { text: label,  style:'kvKey' }, { text: empty(val)? '—' : val,  style:'kvVal' },
+      { text: label2, style:'kvKey' }, { text: empty(val2)? '—' : val2, style:'kvVal' }
+    ];
+  };
 
-    return {
-      table:{
-        widths:['*', 300],
-        body:[
-          [
-            {stack:[info]},
-            {stack:[ {text:'Matriz (presión)', style:'fichaSubtitle', margin:[0,0,0,4]}, makePressureTable(matriz||{}, mon.cant_plantas) ]}
-          ]
-        ]
-      },
-      layout:'noBorders',
-      margin:[0,0,0,8]
-    };
+  const body = [
+    [
+      {text:`Monitoreo #${safeTxt(mon.id_monitoreo)} — ${fmtDateYMD(mon.fecha||mon.fecha_monitoreo)}`, colSpan:2, style:'fichaTitle'}, {},
+      {text:`Total plaga: ${totalB}`, colSpan:2, style:'fichaTitle', alignment:'right'}, {}
+    ],
+    row('Fundo', mon.nombre_fundo, 'Variedad', mon.nombre_variedad),
+    row('Productor', mon.nombre_campo, 'Cuartel', mon.codigo_cuartel),
+    row('Monitoreador', mon.nombre_monitoreador, 'Especie', 'UVA DE MESA'),
+    row('SDP', mon.sdp, 'CSG', mon.csg),
+    row('Cant. plantas revisadas', mon.cant_plantas, 'Estado fenológico', mon.nombre_estadofenologico)
+    ].filter(r => r !== null); // 🔥 elimina filas vacías
+
+  // Observaciones opcionales
+  if (obsTxt) {
+    body.push([
+      { text:'Obs.', style:'kvKey' },
+      { text:obsTxt, colSpan:3, style:'kvVal' }, {}, {}
+    ]);
   }
+
+  const info = {
+    table: {
+      widths: [90, '*', 90, '*'],
+      body
+    },
+    layout: tightLines
+  };
+
+  // TABLA FINAL combinada con matriz
+  return {
+    table:{
+      widths:['*', 300],
+      body:[
+        [
+          { stack:[info] },
+          {
+            stack:[
+              { text:'Matriz (presión)', style:'fichaSubtitle', margin:[0,0,0,4] },
+              makePressureTable(matriz||{}, mon.cant_plantas)
+            ]
+          }
+        ]
+      ]
+    },
+    layout:'noBorders',
+    margin:[0,0,0,8]
+  };
+}
+
+
 
   document.getElementById('exportarPDF')?.addEventListener('click', async () => {
     try{
@@ -601,21 +646,30 @@ if (etapa === 'ovisaco'){
       }));
 
       // 2) Encabezado y filtros (incluye Monitoreador) 👇
-      const filtrosLegibles = [
-        `Fundo: ${getSelText('fundoSelect') || 'Todos'}`,
-        `Productor: ${getSelText('campoSelect') || 'Todos'}`,
-        `Variedad: ${getSelText('variedadSelect') || 'Todas'}`,
-        `Monitoreador: ${getSelText('monitoreadorSelect') || 'Todos'}`,
-        `Desde: ${document.getElementById('fechaIni')?.value || '—'}`,
-        `Hasta: ${document.getElementById('fechaFin')?.value || '—'}`
-      ].join('  |  ');
+        const filtrosLegibles = [
+          `Fundo: ${getSelText('fundoSelect') || 'Todos'}`,
+          `Productor: ${getSelText('campoSelect') || 'Todos'}`,
+          `Variedad: ${getSelText('variedadSelect') || 'Todas'}`,
+          `Monitoreador: ${getSelText('monitoreadorSelect') || 'Todos'}`,
+          `SDP: ${document.querySelector('[name="sdp"]')?.value || 'Todos'}`, // 👈
+          `Desde: ${document.getElementById('fechaIni')?.value || '—'}`,
+          `Hasta: ${document.getElementById('fechaFin')?.value || '—'}`
+        ].join('  |  ');
+
 
       // 3) Contenido: logo SOLO en primera página (arriba derecha) + título
       const content = [];
       if (logoDataUrl) {
         content.push({ image: 'logoEmpresa', width: 120, alignment: 'right', margin: [0, -8, 0, 2] });
       }
-      content.push({text:'Reporte de Monitoreos', style:'title', margin:[0,0,0,4]});
+      content.push({
+  text: [
+    'Reporte Monitoreo ',
+    { text: 'Pseudococcus sp.', bold: true, italics: true }
+  ],
+  style: 'title',
+  margin: [0, 0, 0, 4]
+});
       content.push({text:filtrosLegibles, style:'filters', margin:[0,0,0,8]});
 
       rows.forEach((r, i) => {

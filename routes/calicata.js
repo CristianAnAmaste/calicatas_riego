@@ -867,8 +867,6 @@ router.post('/actualizar/:id_calicata', ensureAuthenticated, async (req, res) =>
 });*/
 
 
-
-
 module.exports = router;
 
 
