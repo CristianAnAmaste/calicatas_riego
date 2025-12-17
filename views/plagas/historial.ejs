@@ -22,6 +22,16 @@
     .press-alta  { background:#ef9a9a; }
     .press-na    { background:#eeeeee; color:#666; }
     .thumb { width: 140px; height: 100px; object-fit: cover; border:1px solid #ced4da; border-radius:8px; background:#fff; }
+    .img-clickable {
+          cursor: zoom-in;
+          transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+    .img-clickable:hover {
+          transform: scale(1.05);
+          box-shadow: 0 4px 12px rgba(0,0,0,.25);
+        }
+
   </style>
 </head>
 <body class="bg-light">
@@ -378,6 +388,48 @@
         fin?.addEventListener('change', () => { if (ini && (!ini.value || ini.value > fin.value)) ini.value = fin.value; });
       })();
 
+   // CARRUZEL DE IMAGENES 
+                          document.addEventListener('click', function (e) {
+                            const img = e.target.closest('.img-clickable');
+                            if (!img) return;
+
+                            const container = img.parentElement;
+                            const images = container.querySelectorAll('.img-clickable');
+
+                            const carouselInner = document.getElementById('carouselInner');
+                            carouselInner.innerHTML = '';
+
+                            const activeIndex = Number(img.dataset.index || 0);
+
+                            images.forEach((im, idx) => {
+                              const src = im.dataset.src;
+                              if (!src) return;
+
+                              const item = document.createElement('div');
+                              item.className = 'carousel-item' + (idx === activeIndex ? ' active' : '');
+                              item.innerHTML = `
+                                <img src="${src}"
+                                    class="d-block mx-auto img-fluid rounded"
+                                    style="max-height:80vh">
+                              `;
+                              carouselInner.appendChild(item);
+                            });
+
+                            const modalEl = document.getElementById('imageModal');
+                            const modal = new bootstrap.Modal(modalEl);
+                            modal.show();
+
+                            modalEl.addEventListener('shown.bs.modal', () => {
+                              const carousel = bootstrap.Carousel.getOrCreateInstance(
+                                document.getElementById('imageCarousel'),
+                                { interval: false }
+                              );
+                              carousel.to(activeIndex);
+                            }, { once: true });
+                          });
+
+
+
       // Toggle Ver → carga AJAX + info + miniaturas
       document.querySelectorAll('.btn-toggle').forEach(btn => {
         const id = btn.getAttribute('data-id');
@@ -424,9 +476,23 @@
                 </div>
               </div>
               <div class="d-flex gap-2 flex-wrap mb-2">
-                <img class="thumb" src="/plagas/imagen/${id}/1" onerror="this.style.display='none'">
-                <img class="thumb" src="/plagas/imagen/${id}/2" onerror="this.style.display='none'">
-                <img class="thumb" src="/plagas/imagen/${id}/3" onerror="this.style.display='none'">
+                <img class="thumb img-clickable"
+                    src="/plagas/imagen/${id}/1"
+                    data-src="/plagas/imagen/${id}/1"
+                    data-index="0"
+                    onerror="this.style.display='none'">
+
+                <img class="thumb img-clickable"
+                    src="/plagas/imagen/${id}/2"
+                    data-src="/plagas/imagen/${id}/2"
+                    data-index="1"
+                    onerror="this.style.display='none'">
+
+                <img class="thumb img-clickable"
+                    src="/plagas/imagen/${id}/3"
+                    data-src="/plagas/imagen/${id}/3"
+                    data-index="2"
+                    onerror="this.style.display='none'">
               </div>
             `;
 
@@ -717,6 +783,36 @@ if (etapa === 'ovisaco'){
     window.location = '/plagas/exportExcel?' + params.toString();
   });
 </script>
+<!-- ===== Modal imagen ===== -->
+<!-- ===== Modal imagen con carrusel ===== -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content bg-dark">
+      <div class="modal-header border-0">
+        <button type="button"
+                class="btn-close btn-close-white ms-auto"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="imageCarousel" class="carousel slide" data-bs-ride="false">
+          <div class="carousel-inner" id="carouselInner"></div>
+
+          <button class="carousel-control-prev" type="button"
+                  data-bs-target="#imageCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon"></span>
+          </button>
+
+          <button class="carousel-control-next" type="button"
+                  data-bs-target="#imageCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 
 
 </body>

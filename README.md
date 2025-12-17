@@ -99,6 +99,8 @@ Exportación de datos a Excel.
 
 Visualización en Power BI.
 
+Buscador por SDP agregado de forma manual.
+
 Módulo de Monitoreo
 
 Registro de monitoreos de plagas, humedad y CSG (Código Sanitario del Cuartel).
