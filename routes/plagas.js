@@ -225,7 +225,7 @@ async function resolveCodigoYSdpByCodigo(tx, f, c, v, codigoInput) {
   const sdpPruebaCol = await findCol(tx, tablaPrueba, ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const sdpMapCol    = await findCol(tx, tablaMapeo,  ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const codeMapCol   = await findCol(tx, tablaMapeo,  ['codigo_cuartel','cod_cuartel','cuartel_codigo','codigo','codigocuartel']);
-  const csgMapCol    = await findCol(tx, tablaMapeo,  ['csg','CSG','csg_moni']);  // ⭐ CSG
+  const csgMapCol    = await findCol(tx, tablaMapeo,  ['csg','CSG','csg_moni']);  //  CSG
 
   if (!sdpPruebaCol || !sdpMapCol || !codeMapCol) {
     // no podemos resolver con seguridad
@@ -288,7 +288,7 @@ async function resolveCodigoYSdpById(tx, f, c, v, cu) {
   const sdpPruebaCol = await findCol(tx, tablaPrueba, ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const sdpMapCol    = await findCol(tx, tablaMapeo,  ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const codeMapCol   = await findCol(tx, tablaMapeo,  ['codigo_cuartel','cod_cuartel','cuartel_codigo','codigo','codigocuartel']);
-  const csgMapCol    = await findCol(tx, tablaMapeo,  ['csg','CSG','csg_moni']);  // ⭐ CSG
+  const csgMapCol    = await findCol(tx, tablaMapeo,  ['csg','CSG','csg_moni']);  //  CSG
 
   if (!sdpPruebaCol || !sdpMapCol || !codeMapCol) {
     return { codigoCuartel, gen_cuartel: cu, sdp: null, csg: null };
@@ -349,6 +349,8 @@ router.post(
 
       // Buffers de imágenes
       const img1 = req.files?.imagen?.[0]?.buffer || null;
+
+      
       const img2 = req.files?.seg_imagen?.[0]?.buffer || null;
       const img3 = req.files?.terc_imagen?.[0]?.buffer || null;
 
@@ -383,7 +385,7 @@ router.post(
         const c = Number(gen_campo);
         const v = Number(gen_variedad);
 
-        // Resolver cuartel + SDP + CSG ⭐
+        // Resolver cuartel + SDP + CSG 
         let codigoCuartel, sdp, csg, cuResolved;
         if (codigo_cuartel && String(codigo_cuartel).trim()) {
           const r = await resolveCodigoYSdpByCodigo(tx, f, c, v, codigo_cuartel);
@@ -408,14 +410,12 @@ router.post(
         // Detectar columnas reales en cabecera
         const cabCols       = await getTableCols(tx, 'moni_cabeceramonitoreo');
         const hasSdpInCab   = hasCol(cabCols, 'sdp');
-        const hasCsgInCab   = hasCol(cabCols, 'csg'); // ⭐ mirar CSG en cabecera
+        const hasCsgInCab   = hasCol(cabCols, 'csg'); //  mirar CSG en cabecera
         const hasMoniInCab  = hasCol(cabCols, 'id_monitoreador');
-        const hasImg2InCab  = hasCol(cabCols, 'seg_imagenmonitoreo');
-        const hasImg3InCab  = hasCol(cabCols, 'terc_imagenmonitoreo');
         const codigoCabCol  = (await findCol(tx, 'moni_cabeceramonitoreo',
                                  ['codigo_cuartel','codigo','cod_cuartel','codigocuartel'])) || 'codigo_cuartel';
 
-        // Request con parámetros (👈 usa img1 para la primera columna)
+        // Request con parámetros ( usa img1 para la primera columna)
         const reqIns = new sql.Request(tx)
           .input('id_usuario',           sql.Int,               (req.user || req.session?.usuario)?.id)
           .input('gen_fundo',            sql.Int,               f)
@@ -427,23 +427,18 @@ router.post(
           .input('id_estadofenologico',  sql.Int,               Number(id_estadofenologico) || null)
           .input('fecha_monitoreo',      sql.Date,              fecha_monitoreo)
           .input('observaciones',        sql.NVarChar(sql.MAX), observaciones || null)
-          .input('imagenmonitoreo',      sql.VarBinary(sql.MAX), img1Opt);
+
 
         if (hasSdpInCab) {
           reqIns.input('sdp', sql.VarChar(50), (sdp != null ? String(sdp) : null));
         }
-        if (hasCsgInCab) { // ⭐ param CSG
+        if (hasCsgInCab) { //  param CSG
           reqIns.input('csg', sql.VarChar(50), (csg != null ? String(csg) : null));
         }
         if (hasMoniInCab) {
           reqIns.input('id_monitoreador', sql.Int, Number(id_monitoreador) || null);
         }
-        if (hasImg2InCab) {
-          reqIns.input('seg_imagenmonitoreo',  sql.VarBinary(sql.MAX), img2Opt);
-        }
-        if (hasImg3InCab) {
-          reqIns.input('terc_imagenmonitoreo', sql.VarBinary(sql.MAX), img3Opt);
-        }
+
 
         // Construcción dinámica de columnas/valores (evita duplicar SQL)
         const cols = [
@@ -454,9 +449,6 @@ router.post(
           ...(hasCsgInCab ? ['csg'] : []), // ⭐ columna CSG
           'cant_plantas','id_estadofenologico','fecha_monitoreo','fecha_registro',
           'observaciones',
-          'imagenmonitoreo',
-          ...(hasImg2InCab ? ['seg_imagenmonitoreo']  : []),
-          ...(hasImg3InCab ? ['terc_imagenmonitoreo'] : []),
         ];
 
         const vals = [
@@ -467,10 +459,7 @@ router.post(
           ...(hasCsgInCab ? ['@csg'] : []), // ⭐ valor CSG
           '@cant_plantas','@id_estadofenologico','@fecha_monitoreo','SYSDATETIME()',
           '@observaciones',
-          '@imagenmonitoreo',
-          ...(hasImg2InCab ? ['@seg_imagenmonitoreo']  : []),
-          ...(hasImg3InCab ? ['@terc_imagenmonitoreo'] : []),
-        ];
+         ];
 
         const sqlInsertCab = `
           INSERT INTO moni_cabeceramonitoreo
@@ -482,6 +471,42 @@ router.post(
 
         const cabRes = await reqIns.query(sqlInsertCab);
         const id_monitoreo = cabRes.recordset[0].id_monitoreo;
+
+                  // =========================
+          // PASO 3: Guardar imágenes + comentario en dbo.MONI_IMAGENES (0..3)
+          // =========================
+          const com1 = (body.comentario_imagen || '').trim() || null;
+          const com2 = (body.comentario_seg_imagen || '').trim() || null;
+          const com3 = (body.comentario_terc_imagen || '').trim() || null;
+
+          // solo guarda si hay buffer
+          const imgsToSave = [
+            { orden: 1, buf: img1Opt, comentario: com1 },
+            { orden: 2, buf: img2Opt, comentario: com2 },
+            { orden: 3, buf: img3Opt, comentario: com3 },
+          ].filter(x => Buffer.isBuffer(x.buf) && x.buf.length > 0);
+
+          for (const it of imgsToSave) {
+            const mime = detectImageMime(it.buf);
+
+            await new sql.Request(tx)
+              .input('id_monitoreo', sql.Int, id_monitoreo)
+              .input('orden', sql.TinyInt, it.orden)
+              .input('imagen', sql.VarBinary(sql.MAX), it.buf)
+              .input('mime', sql.VarChar(30), mime)
+              .input('comentario', sql.NVarChar(400), it.comentario)
+              .query(`
+                MERGE dbo.MONI_IMAGENES AS T
+                USING (SELECT @id_monitoreo AS id_monitoreo, @orden AS orden) AS S
+                ON T.id_monitoreo = S.id_monitoreo AND T.orden = S.orden
+                WHEN MATCHED THEN
+                  UPDATE SET imagen=@imagen, mime=@mime, comentario=@comentario
+                WHEN NOT MATCHED THEN
+                  INSERT (id_monitoreo, orden, imagen, mime, comentario)
+                  VALUES (@id_monitoreo, @orden, @imagen, @mime, @comentario);
+              `);
+          }
+
 
         // Detalle
         for (const d of detalles) {
@@ -655,6 +680,10 @@ router.get('/detalle/:id', ensureAuthenticated, ensureMonitoreo, async (req, res
     if (Number.isNaN(id)) return res.status(400).send('id inválido');
 
     const pool = await poolPromise;
+
+    // ==========================
+    // 1) Traer matriz (como ya lo hacías)
+    // ==========================
     const rs = await pool.request()
       .input('id', sql.Int, id)
       .query(`
@@ -691,12 +720,35 @@ router.get('/detalle/:id', ensureAuthenticated, ensureMonitoreo, async (req, res
       if (matriz[estado] && posKey) matriz[estado][posKey] = cant;
     }
 
-    return res.json({ id_monitoreo: id, matriz });
+    // ==========================
+    // 2) Traer comentarios de imágenes desde MONI_IMAGENES
+    // ==========================
+    const imgRs = await pool.request()
+      .input('id', sql.Int, id)
+      .query(`
+        SELECT
+          orden,
+          LTRIM(RTRIM(ISNULL(comentario,''))) AS comentario,
+          CASE WHEN imagen IS NULL OR DATALENGTH(imagen) = 0 THEN 0 ELSE 1 END AS tiene_imagen
+        FROM dbo.MONI_IMAGENES
+        WHERE id_monitoreo = @id
+        ORDER BY orden ASC
+      `);
+
+    const imagenes = (imgRs.recordset || []).map(r => ({
+      orden: Number(r.orden),
+      comentario: r.comentario || '',
+      tiene_imagen: Number(r.tiene_imagen) === 1
+    }));
+
+    //  Respuesta final
+    return res.json({ id_monitoreo: id, matriz, imagenes });
   } catch (e) {
     console.error('❌ GET /plagas/detalle/:id', e);
     res.status(500).send('Error obteniendo detalle');
   }
 });
+
 
 /* =========================
  * Servir imágenes BLOB de cabecera
@@ -710,7 +762,36 @@ router.get('/imagen/:id/:n', ensureAuthenticated, ensureMonitoreo, async (req, r
 
     const pool = await poolPromise;
 
-    // Descubrimos columnas realmente existentes
+    // =========================
+    // 1) NUEVO estándar: buscar en dbo.MONI_IMAGENES
+    // =========================
+    try {
+      const rNew = await pool.request()
+        .input('id', sql.Int, id)
+        .input('orden', sql.TinyInt, n)
+        .query(`
+          SELECT TOP 1 imagen AS img, mime
+          FROM dbo.MONI_IMAGENES
+          WHERE id_monitoreo = @id AND orden = @orden
+        `);
+
+      const bufNew  = rNew.recordset?.[0]?.img  || null;
+      const mimeNew = rNew.recordset?.[0]?.mime || null;
+
+      if (bufNew) {
+        res.setHeader('Content-Type', mimeNew || detectImageMime(bufNew));
+        res.setHeader('Cache-Control', 'private, max-age=86400');
+        return res.send(bufNew);
+      }
+    } catch (eNew) {
+      // Si la tabla no existe aún o hay permisos, NO mates la ruta.
+      // Caemos al fallback antiguo.
+      console.warn('⚠️ MONI_IMAGENES no disponible, usando fallback:', eNew?.message);
+    }
+
+    // =========================
+    // 2) FALLBACK: tu método antiguo en moni_cabeceramonitoreo
+    // =========================
     const cols = (await pool.request().query(`
       SELECT LOWER(name) AS name FROM sys.columns 
       WHERE object_id = OBJECT_ID('dbo.moni_cabeceramonitoreo')
@@ -725,23 +806,24 @@ router.get('/imagen/:id/:n', ensureAuthenticated, ensureMonitoreo, async (req, r
     const chosenCol = (colMap[n].find(c => cols.includes(c)) || null);
     if (!chosenCol) return res.status(404).send('Columna de imagen no encontrada');
 
-    // Traemos el BLOB
     const rs = await pool.request()
       .input('id', sql.Int, id)
       .query(`SELECT ${chosenCol} AS img FROM dbo.moni_cabeceramonitoreo WHERE id_monitoreo = @id`);
 
-    const buf = rs.recordset?.[0]?.img || null;
-    if (!buf) return res.status(404).send('Imagen no disponible');
+    const bufOld = rs.recordset?.[0]?.img || null;
+    if (!bufOld) return res.status(404).send('Imagen no disponible');
 
-    const mime = detectImageMime(buf);
-    res.setHeader('Content-Type', mime);
-    res.setHeader('Cache-Control', 'private, max-age=86400'); // cache 1 día
-    return res.send(buf);
+    const mimeOld = detectImageMime(bufOld);
+    res.setHeader('Content-Type', mimeOld);
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    return res.send(bufOld);
+
   } catch (e) {
     console.error('❌ GET /plagas/imagen:', e);
     return res.status(500).send('Error sirviendo imagen');
   }
 });
+
 
 /* =========================
  * Ver detalle
@@ -824,10 +906,7 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
           EF.nom_estadofenologico AS nombre_estadofenologico,
           MC.observaciones,
           MC.id_monitoreador,
-          M.nombre_monitoreador,
-          MC.imagenmonitoreo,
-          MC.seg_imagenmonitoreo,
-          MC.terc_imagenmonitoreo
+          M.nombre_monitoreador
         FROM dbo.moni_cabeceramonitoreo MC
         JOIN dbo.GEN_FUNDO    F ON MC.gen_fundo    = F.gen_fundo
         JOIN dbo.GEN_CAMPO    C ON MC.gen_campo    = C.gen_campo
@@ -857,6 +936,27 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
       `)
     ).recordset;
 
+    // ===== Imágenes desde tabla nueva MONI_IMAGENES =====
+    const imagenes = (await pool.request()
+      .input('id', sql.Int, id)
+      .query(`
+        SELECT orden, imagen, comentario, mime
+        FROM dbo.MONI_IMAGENES
+        WHERE id_monitoreo = @id
+        ORDER BY orden ASC
+      `)
+    ).recordset || [];
+
+    // LOG útil (no obligatorio, pero recomendado)
+    console.log('[PDF] MONI_IMAGENES rows:', imagenes.map(x => ({
+      orden: x.orden,
+      comentarioLen: (x.comentario || '').length,
+      tipo: x.imagen ? Object.prototype.toString.call(x.imagen) : null,
+      isBuffer: Buffer.isBuffer(x.imagen),
+      len: x.imagen?.length ?? x.imagen?.byteLength ?? null,
+      mime: x.mime || null
+    })));
+
     // Normaliza matriz 3x4
     const m = {
       ovisaco: { 'base corteza':0,'base brote':0,'hoja':0,'racimo':0 },
@@ -873,7 +973,7 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
     // ===== Logo desde DB (ParametrosSistema.logo) =====
     let logoBuf = null;
     try {
-      const logoDataUrl = await calicatasModel.getLogoBase64(); // 'data:image/png;base64,...' o null
+      const logoDataUrl = await calicatasModel.getLogoBase64();
       if (logoDataUrl) {
         const base64 = logoDataUrl.split(',')[1] || '';
         logoBuf = Buffer.from(base64, 'base64');
@@ -893,14 +993,13 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
     res.setHeader('Content-Type', 'application/pdf');
     doc.pipe(res);
 
-    // ===== Logo SOLO en la primera página, esquina superior derecha =====
+    // ===== Logo SOLO en la primera página =====
     if (logoBuf) {
-      const maxW = 140;           // ancho máximo del logo
-      const maxH = 48;            // alto máximo del logo
-      const x = doc.page.width - doc.page.margins.right - maxW; // pegado al margen derecho
-      const y = doc.page.margins.top - 10;                      // un pelín por encima del área de texto
+      const maxW = 140;
+      const maxH = 48;
+      const x = doc.page.width - doc.page.margins.right - maxW;
+      const y = doc.page.margins.top - 10;
       try { doc.image(logoBuf, x, y, { fit: [maxW, maxH] }); } catch {}
-      // Nota: no movemos doc.y para que el título quede centrado en su línea normal
     }
 
     // ===== Título y cabecera =====
@@ -912,9 +1011,8 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
     doc.text(`Cuartel: ${cab.codigo_cuartel || ''}   SDP: ${cab.sdp ?? ''}`);
     doc.text(`Estado fenológico: ${cab.nombre_estadofenologico || ''}`);
     doc.text(`Plantas monitoreadas: ${cab.cant_plantas ?? 0}`);
-    if (cab.nombre_monitoreador) {
-      doc.text(`Monitoreador: ${cab.nombre_monitoreador}`);
-    }
+    if (cab.nombre_monitoreador) doc.text(`Monitoreador: ${cab.nombre_monitoreador}`);
+
     if (cab.observaciones) {
       doc.moveDown(0.3);
       doc.text('Observaciones:', { underline: true });
@@ -929,7 +1027,7 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
 
     const drawCell = (x,y,w,h,txt,bold=false) => {
       doc.rect(x,y,w,h).stroke();
-      if (bold) doc.font('Helvetica-Bold'); else doc.font('Helvetica');
+      doc.font(bold ? 'Helvetica-Bold' : 'Helvetica');
       doc.fontSize(10).text(String(txt), x+4, y+4, { width: w-8 });
     };
 
@@ -950,13 +1048,43 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
     }
     doc.y = y + 12;
 
-    // ===== Imágenes (centradas, solo las que existan) =====
-    const imgs = [cab.imagenmonitoreo, cab.seg_imagenmonitoreo, cab.terc_imagenmonitoreo]
-      .filter(buf => Buffer.isBuffer(buf) && buf.length > 0);
+    // ======================================================================
+    // ✅ NUEVO BLOQUE: Evidencias desde MONI_IMAGENES + comentario
+    // (REEMPLAZA totalmente tu bloque antiguo que usaba cab.imagenmonitoreo...)
+    // ======================================================================
+
+    const imgs = (imagenes || [])
+      .map((row, idx) => {
+        let buf = row.imagen;
+
+        // Normaliza a Buffer sí o sí
+        if (buf && !Buffer.isBuffer(buf)) {
+          try {
+            if (buf instanceof Uint8Array) buf = Buffer.from(buf);
+            else if (buf?.buffer instanceof ArrayBuffer) buf = Buffer.from(buf.buffer);
+            else buf = Buffer.from(buf);
+          } catch (e) {
+            console.warn('[PDF] No pude convertir imagen a Buffer:', e?.message);
+            buf = null;
+          }
+        }
+
+        const len = buf?.length || 0;
+        return {
+          orden: row.orden ?? (idx + 1),
+          comentario: (row.comentario || '').trim(),
+          mime: row.mime || null,
+          buf,
+          len
+        };
+      })
+      .filter(x => x.buf && x.len > 0)
+      .slice(0, 3);
+
+    console.log('[PDF] imgs filtradas:', imgs.map(x => ({ orden: x.orden, len: x.len, comentarioLen: x.comentario.length, mime: x.mime })));
 
     if (imgs.length) {
       doc.addPage();
-      // (No dibujamos el logo en páginas siguientes)
       doc.font('Helvetica-Bold').fontSize(14).text('Evidencias fotográficas');
       doc.moveDown(0.5);
 
@@ -968,27 +1096,44 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
       const contentW = pageW - marginL - marginR;
       const blockW   = Math.min(420, contentW);
       const blockH   = 230;
-      const padY     = 10;
+      const padY     = 12;
 
       const xImg = marginL + (contentW - blockW) / 2;
       let yImg   = doc.y;
 
-      imgs.forEach((buf, i) => {
-        if (yImg + 14 + blockH > doc.page.height - marginB) {
-          doc.addPage(); // página de continuación sin logo
+      for (const it of imgs) {
+        const titulo = `Imagen ${it.orden}`;
+        const comentarioTxt = it.comentario ? `Observaciones: ${it.comentario}` : '';
+        const commentH = comentarioTxt ? doc.heightOfString(comentarioTxt, { width: blockW }) : 0;
+
+        const needed = 14 + blockH + (comentarioTxt ? (6 + commentH) : 0) + padY;
+
+        if (yImg + needed > doc.page.height - marginB) {
+          doc.addPage();
           doc.font('Helvetica-Bold').fontSize(14).text('Evidencias fotográficas (cont.)');
           doc.moveDown(0.5);
           yImg = doc.y;
         }
-        // Etiqueta sobre la imagen
-        doc.font('Helvetica-Bold').fontSize(10).text(`Imagen ${i+1}`, marginL, yImg, { align: 'left' });
+
+        doc.font('Helvetica-Bold').fontSize(10).text(titulo, marginL, yImg);
         yImg += 14;
 
         try {
-          doc.image(buf, xImg, yImg, { fit: [blockW, blockH] });
-        } catch {}
-        yImg += blockH + padY;
-      });
+          doc.image(it.buf, xImg, yImg, { fit: [blockW, blockH] });
+        } catch (err) {
+          console.error('[PDF] doc.image error (orden=' + it.orden + '):', err?.message);
+          doc.font('Helvetica').fontSize(10).text('⚠ No se pudo renderizar esta imagen en el PDF.', xImg, yImg, { width: blockW });
+        }
+        yImg += blockH;
+
+        if (comentarioTxt) {
+          yImg += 6;
+          doc.font('Helvetica').fontSize(10).text(comentarioTxt, xImg, yImg, { width: blockW });
+          yImg += commentH;
+        }
+
+        yImg += padY;
+      }
 
       doc.y = yImg;
     }
@@ -999,6 +1144,7 @@ router.get('/downloadPDFMonitoreo/:id', ensureAuthenticated, ensureMonitoreo, as
     return res.status(500).send('Error generando PDF');
   }
 });
+
 
 // =========================
 // Export Excel (historial) - mismos filtros que /api/monitoreos

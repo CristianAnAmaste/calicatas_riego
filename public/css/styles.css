@@ -409,3 +409,63 @@ input[type="date"].uniform-input {
   .matrix-3x4 colgroup col { width: auto !important; }
   .matrix-3x4 .matrix-input { height: 34px; }
 }
+
+
+/* Evidencias */
+.evi-card{
+  border: 1px solid rgba(25,135,84,.25);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 10px rgba(0,0,0,.04);
+}
+
+.evi-badge{
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  background: rgba(25,135,84,.15);
+  color: #198754;
+  font-weight: 700;
+}
+
+.evi-drop{
+  border: 2px dashed rgba(25,135,84,.35);
+  border-radius: 12px;
+  min-height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background: rgba(25,135,84,.03);
+}
+
+.evi-drop.is-dragover{
+  background: rgba(25,135,84,.08);
+  border-color: rgba(25,135,84,.7);
+}
+
+.evi-preview{
+  text-align: center;
+  padding: 10px;
+}
+
+.evi-img{
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  display: block;
+}
+
+  #carouselCaption{
+    font-size: 1.35rem;
+    line-height: 1.5;
+    padding: .75rem 1rem;
+    display: inline-block;
+    max-width: 95%;
+    background: rgba(0,0,0,.6);
+    border-radius: 12px;
+    color: #fff;
+    text-align: center;
+  }

@@ -106,14 +106,16 @@
         </div>
       </div>
 
-      <!-- ========= Observaciones / Adjuntos ========= -->
+<!-- ========= Observaciones / Adjuntos ========= -->
 <div class="card mb-4">
   <div class="card-header bg-secondary text-white">
-    <i class="bi bi-card-text me-2"></i> Observaciones y Adjuntos
+    <i class="bi bi-card-text me-2"></i> Observaciones y Evidencias
   </div>
+
   <div class="card-body">
-    <div class="mb-3">
-      <label class="form-label text-success">Observaciones</label>
+    <!-- Observaciones -->
+    <div class="mb-4">
+      <label class="form-label text-success fw-semibold">Observaciones</label>
       <textarea name="observaciones"
                 class="form-control"
                 maxlength="420"
@@ -122,27 +124,147 @@
       <small class="form-text text-muted"><span id="obsCount">0</span>/420</small>
     </div>
 
+    <!-- Evidencias (3 cards) -->
     <div class="row g-3">
+      <!-- Card 1 -->
       <div class="col-md-4">
-        <label class="form-label text-success">Imagen 1</label>
-        <!-- antes: name="imagen" -->
-        <input type="file" name="imagen" class="form-control" accept="image/*">
+        <div class="evi-card p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="evi-badge">1</span>
+              <div class="fw-semibold text-success">Evidencia 1</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger evi-remove" data-target="imagen">
+              <i class="bi bi-x-circle"></i> Quitar
+            </button>
+          </div>
+
+          <div class="evi-drop mb-2" data-target="imagen">
+            <div class="evi-preview">
+              <i class="bi bi-image text-muted" style="font-size: 2rem;"></i>
+              <div class="text-muted small mt-1">Selecciona una imagen (JPG/PNG)</div>
+              <div class="text-muted small">Máx. 5MB</div>
+            </div>
+            <img class="evi-img d-none" alt="Preview imagen 1">
+          </div>
+
+          <div class="d-flex gap-2 mb-2">
+            <label class="btn btn-success w-100 mb-0">
+              <i class="bi bi-upload me-1"></i> Seleccionar
+              <input type="file" name="imagen" class="d-none evi-input" accept="image/*">
+            </label>
+            <button type="button" class="btn btn-outline-success w-100 evi-change" data-target="imagen">
+              <i class="bi bi-arrow-repeat me-1"></i> Cambiar
+            </button>
+          </div>
+
+          <div class="evi-meta small text-muted mb-2">Sin archivo</div>
+
+          <label class="form-label text-success mt-2 mb-1">Comentario</label>
+          <input type="text"
+                 name="comentario_imagen"
+                 class="form-control"
+                 maxlength="400"
+                 placeholder="Ej: Daño en racimo, sector norte">
+          <small class="text-muted"><span class="evi-cnt">0</span>/400</small>
+        </div>
       </div>
+
+      <!-- Card 2 -->
       <div class="col-md-4">
-        <label class="form-label text-success">Imagen 2</label>
-        <input type="file" name="seg_imagen" class="form-control" accept="image/*">
+        <div class="evi-card p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="evi-badge">2</span>
+              <div class="fw-semibold text-success">Evidencia 2</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger evi-remove" data-target="seg_imagen">
+              <i class="bi bi-x-circle"></i> Quitar
+            </button>
+          </div>
+
+          <div class="evi-drop mb-2" data-target="seg_imagen">
+            <div class="evi-preview">
+              <i class="bi bi-image text-muted" style="font-size: 2rem;"></i>
+              <div class="text-muted small mt-1">Selecciona una imagen (JPG/PNG)</div>
+              <div class="text-muted small">Máx. 5MB</div>
+            </div>
+            <img class="evi-img d-none" alt="Preview imagen 2">
+          </div>
+
+          <div class="d-flex gap-2 mb-2">
+            <label class="btn btn-success w-100 mb-0">
+              <i class="bi bi-upload me-1"></i> Seleccionar
+              <input type="file" name="seg_imagen" class="d-none evi-input" accept="image/*">
+            </label>
+            <button type="button" class="btn btn-outline-success w-100 evi-change" data-target="seg_imagen">
+              <i class="bi bi-arrow-repeat me-1"></i> Cambiar
+            </button>
+          </div>
+
+          <div class="evi-meta small text-muted mb-2">Sin archivo</div>
+
+          <label class="form-label text-success mt-2 mb-1">Comentario</label>
+          <input type="text"
+                 name="comentario_seg_imagen"
+                 class="form-control"
+                 maxlength="400"
+                 placeholder="Ej: Ovisacos en base brote">
+          <small class="text-muted"><span class="evi-cnt">0</span>/400</small>
+        </div>
       </div>
+
+      <!-- Card 3 -->
       <div class="col-md-4">
-        <label class="form-label text-success">Imagen 3</label>
-        <input type="file" name="terc_imagen" class="form-control" accept="image/*">
+        <div class="evi-card p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="evi-badge">3</span>
+              <div class="fw-semibold text-success">Evidencia 3</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger evi-remove" data-target="terc_imagen">
+              <i class="bi bi-x-circle"></i> Quitar
+            </button>
+          </div>
+
+          <div class="evi-drop mb-2" data-target="terc_imagen">
+            <div class="evi-preview">
+              <i class="bi bi-image text-muted" style="font-size: 2rem;"></i>
+              <div class="text-muted small mt-1">Selecciona una imagen (JPG/PNG)</div>
+              <div class="text-muted small">Máx. 5MB</div>
+            </div>
+            <img class="evi-img d-none" alt="Preview imagen 3">
+          </div>
+
+          <div class="d-flex gap-2 mb-2">
+            <label class="btn btn-success w-100 mb-0">
+              <i class="bi bi-upload me-1"></i> Seleccionar
+              <input type="file" name="terc_imagen" class="d-none evi-input" accept="image/*">
+            </label>
+            <button type="button" class="btn btn-outline-success w-100 evi-change" data-target="terc_imagen">
+              <i class="bi bi-arrow-repeat me-1"></i> Cambiar
+            </button>
+          </div>
+
+          <div class="evi-meta small text-muted mb-2">Sin archivo</div>
+
+          <label class="form-label text-success mt-2 mb-1">Comentario</label>
+          <input type="text"
+                 name="comentario_terc_imagen"
+                 class="form-control"
+                 maxlength="400"
+                 placeholder="Ej: Adultos en hoja">
+          <small class="text-muted"><span class="evi-cnt">0</span>/400</small>
+        </div>
       </div>
     </div>
 
-    <small class="text-muted d-block mt-2">
-      Formatos: JPG/PNG. Máx. 5MB por imagen.
+    <small class="text-muted d-block mt-3">
+      Sugerencia: toma fotos enfocadas y cercanas a la plaga.
     </small>
   </div>
 </div>
+
 
       <!-- (opcional, legacy) -->
       <input type="hidden" name="sdp" value="">
@@ -292,6 +414,122 @@
     const update = () => counter && (counter.textContent = obs.value.length);
     if (obs) { update(); obs.addEventListener('input', update); }
   });
+  
+    document.addEventListener('DOMContentLoaded', () => {
+    const MAX_MB = 5;
+    const maxBytes = MAX_MB * 1024 * 1024;
+
+    function fmtBytes(bytes){
+      if (!bytes) return '0 B';
+      const units = ['B','KB','MB','GB'];
+      let i = 0; let b = bytes;
+      while (b >= 1024 && i < units.length-1){ b /= 1024; i++; }
+      return `${b.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function validateFile(file){
+      if (!file) return { ok:false, msg:'Sin archivo' };
+      if (!file.type.startsWith('image/')) return { ok:false, msg:'Archivo no es imagen' };
+      if (file.size > maxBytes) return { ok:false, msg:`Supera ${MAX_MB}MB` };
+      return { ok:true, msg:'' };
+    }
+
+    function setPreview(card, file){
+      const drop = card.querySelector('.evi-drop');
+      const img  = card.querySelector('.evi-img');
+      const meta = card.querySelector('.evi-meta');
+      const preview = card.querySelector('.evi-preview');
+
+      if (!file){
+        img.classList.add('d-none');
+        img.src = '';
+        preview.classList.remove('d-none');
+        meta.textContent = 'Sin archivo';
+        return;
+      }
+
+      const v = validateFile(file);
+      if (!v.ok){
+        alert(`Imagen inválida: ${v.msg}`);
+        // reset
+        const input = card.querySelector('.evi-input');
+        input.value = '';
+        setPreview(card, null);
+        return;
+      }
+
+      meta.textContent = `${file.name} · ${fmtBytes(file.size)}`;
+      const url = URL.createObjectURL(file);
+      img.src = url;
+      img.classList.remove('d-none');
+      preview.classList.add('d-none');
+
+      // Limpieza de objectURL cuando se cambie de nuevo
+      img.onload = () => URL.revokeObjectURL(url);
+    }
+
+    // Wire cards
+    document.querySelectorAll('.evi-card').forEach(card => {
+      const input = card.querySelector('.evi-input');
+      const drop  = card.querySelector('.evi-drop');
+      const removeBtn = card.querySelector('.evi-remove');
+      const changeBtn = card.querySelector('.evi-change');
+
+      // input change => preview
+      input.addEventListener('change', () => {
+        const file = input.files && input.files[0] ? input.files[0] : null;
+        setPreview(card, file);
+      });
+
+      // Cambiar => abre el selector
+      changeBtn.addEventListener('click', () => input.click());
+
+      // Quitar => reset
+      removeBtn.addEventListener('click', () => {
+        input.value = '';
+        setPreview(card, null);
+      });
+
+      // Drag over styling
+      ['dragenter','dragover'].forEach(evt => {
+        drop.addEventListener(evt, (e) => {
+          e.preventDefault();
+          drop.classList.add('is-dragover');
+        });
+      });
+      ['dragleave','drop'].forEach(evt => {
+        drop.addEventListener(evt, (e) => {
+          e.preventDefault();
+          drop.classList.remove('is-dragover');
+        });
+      });
+
+      // Drop => set file into input
+      drop.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+
+        // Asignar al input (DataTransfer hack)
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        setPreview(card, file);
+      });
+
+      // Contador comentario (400)
+      const comment = card.querySelector('input[type="text"][maxlength="400"]');
+      const cnt = card.querySelector('.evi-cnt');
+      if (comment && cnt){
+        const upd = () => (cnt.textContent = String(comment.value.length));
+        upd();
+        comment.addEventListener('input', upd);
+      }
+
+      // init
+      setPreview(card, null);
+    });
+  });
+
   </script>
 
 </body>

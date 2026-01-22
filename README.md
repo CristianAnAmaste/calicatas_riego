@@ -128,6 +128,8 @@ Esto permite:
 
 Visualizar métricas en tiempo real (Humedad, CE, pH, Vigor).
 
+Visualizar imagenes en modo carruzel con boostrap.
+
 Comparar periodos de riego.
 
 Detectar cuarteles con riesgo hídrico o desequilibrios eléctricos.

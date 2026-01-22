@@ -22,6 +22,16 @@
     .press-alta  { background:#ef9a9a; }
     .press-na    { background:#eeeeee; color:#666; }
     .thumb { width: 140px; height: 100px; object-fit: cover; border:1px solid #ced4da; border-radius:8px; background:#fff; }
+    .img-clickable {
+          cursor: zoom-in;
+          transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+    .img-clickable:hover {
+          transform: scale(1.05);
+          box-shadow: 0 4px 12px rgba(0,0,0,.25);
+        }
+
   </style>
 </head>
 <body class="bg-light">
@@ -166,7 +176,7 @@
                     return s.length>=10 ? s.substring(0,10) : s;
                   }catch(e){ return String(d||''); }
                 }
-                // 👇 incluye id_monitoreador en la detección de filtros activos
+                // incluye id_monitoreador en la detección de filtros activos
                 const hayFiltros = !!(filtros && (
                     filtros.gen_fundo ||
                     filtros.gen_campo ||
@@ -174,7 +184,7 @@
                     filtros.fecha_inicio ||
                     filtros.fecha_fin ||
                     filtros.id_monitoreador ||
-                    filtros.sdp              // 👈 AÑADIDO
+                    filtros.sdp              // 
                   ));
                 %>
               <% if (!hayFiltros && !filtrar) { %>
@@ -245,7 +255,7 @@
               if (filtros.fecha_inicio) p.set('fecha_inicio', filtros.fecha_inicio);
               if (filtros.fecha_fin)    p.set('fecha_fin', filtros.fecha_fin);
               if (filtros.id_monitoreador) p.set('id_monitoreador', filtros.id_monitoreador);
-              if (filtros.sdp) p.set('sdp', filtros.sdp);   // 👈 NUEVO
+              if (filtros.sdp) p.set('sdp', filtros.sdp);  
               p.set('filtrar','1');
               p.set('pagina', overrides.pagina);
               return p.toString();
@@ -378,6 +388,74 @@
         fin?.addEventListener('change', () => { if (ini && (!ini.value || ini.value > fin.value)) ini.value = fin.value; });
       })();
 
+   // CARRUZEL DE IMAGENES CON
+              document.addEventListener('click', function (e) {
+                const img = e.target.closest('.img-clickable');
+                if (!img) return;
+
+                const container = img.parentElement;
+
+                // SOLO imágenes válidas
+                const images = Array.from(container.querySelectorAll('.img-clickable'))
+                  .filter(im => im.dataset.valid === '1' && im.dataset.src);
+
+                if (images.length === 0) return;
+
+                const carouselInner = document.getElementById('carouselInner');
+                const captionEl = document.getElementById('carouselCaption');
+                carouselInner.innerHTML = '';
+
+                const activeIndex = images.indexOf(img);
+
+                // arma slides (cada slide guarda su comment)
+                images.forEach((im, idx) => {
+                  const src = im.dataset.src;
+                  const comment = im.dataset.comment || '';
+
+                  const item = document.createElement('div');
+                  item.className = 'carousel-item' + (idx === activeIndex ? ' active' : '');
+                  item.dataset.comment = comment; // 👈 guardado acá también
+
+                  item.innerHTML = `
+                    <img src="${src}"
+                        class="d-block mx-auto img-fluid rounded"
+                        style="max-height:80vh">
+                  `;
+                  carouselInner.appendChild(item);
+                });
+
+                const modalEl = document.getElementById('imageModal');
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+
+                // helper para mostrar comentario del slide activo
+                const setCaptionFromActive = () => {
+                  const active = carouselInner.querySelector('.carousel-item.active');
+                  const txt = active?.dataset?.comment || '';
+                  captionEl.textContent = txt ? txt : 'Sin comentario';
+                };
+
+                modalEl.addEventListener('shown.bs.modal', () => {
+                  const carouselEl = document.getElementById('imageCarousel');
+                  const carousel = bootstrap.Carousel.getOrCreateInstance(carouselEl, { interval: false });
+
+                  carousel.to(activeIndex >= 0 ? activeIndex : 0);
+                  setCaptionFromActive();
+
+                  // cada vez que cambie de slide, actualiza caption
+                  carouselEl.addEventListener('slid.bs.carousel', setCaptionFromActive);
+                }, { once: true });
+
+                // limpieza para no acumular listeners al cerrar
+                modalEl.addEventListener('hidden.bs.modal', () => {
+                  const carouselEl = document.getElementById('imageCarousel');
+                  carouselEl?.removeEventListener('slid.bs.carousel', setCaptionFromActive);
+                  if (captionEl) captionEl.textContent = '';
+                }, { once: true });
+              });
+
+
+
       // Toggle Ver → carga AJAX + info + miniaturas
       document.querySelectorAll('.btn-toggle').forEach(btn => {
         const id = btn.getAttribute('data-id');
@@ -391,6 +469,19 @@
             const res = await fetch(`/plagas/detalle/${id}`, { credentials: 'same-origin' });
             if (!res.ok) throw new Error(await res.text());
             const data = await res.json();
+            const imgs = Array.isArray(data.imagenes) ? data.imagenes : [];
+            const getComment = (orden) => {
+              const it = imgs.find(x => Number(x.orden) === Number(orden));
+              return (it && it.comentario) ? String(it.comentario) : '';
+            };
+
+            // Escapar comillas para usar dentro de HTML attribute
+            const escAttr = (s) => String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+            const c1 = escAttr(getComment(1));
+            const c2 = escAttr(getComment(2));
+            const c3 = escAttr(getComment(3));
+
 
             const meta = {
               fecha:    btn.dataset.fecha || '',
@@ -424,9 +515,31 @@
                 </div>
               </div>
               <div class="d-flex gap-2 flex-wrap mb-2">
-                <img class="thumb" src="/plagas/imagen/${id}/1" onerror="this.style.display='none'">
-                <img class="thumb" src="/plagas/imagen/${id}/2" onerror="this.style.display='none'">
-                <img class="thumb" src="/plagas/imagen/${id}/3" onerror="this.style.display='none'">
+                <img class="thumb img-clickable"
+                      src="/plagas/imagen/${id}/1"
+                      data-src="/plagas/imagen/${id}/1"
+                      data-comment="${c1}"
+                      data-valid="1"
+                      data-index="0"
+                      onerror="this.dataset.valid='0'; this.style.display='none'">
+
+
+                <img class="thumb img-clickable"
+                      src="/plagas/imagen/${id}/2"
+                      data-src="/plagas/imagen/${id}/2"
+                      data-comment="${c2}"
+                      data-valid="1"
+                      data-index="1"
+                      onerror="this.dataset.valid='0'; this.style.display='none'">
+
+                <img class="thumb img-clickable"
+                      src="/plagas/imagen/${id}/3"
+                      data-src="/plagas/imagen/${id}/3"
+                      data-comment="${c3}"
+                      data-valid="1"
+                      data-index="2"
+                      onerror="this.dataset.valid='0'; this.style.display='none'">
+
               </div>
             `;
 
@@ -717,6 +830,39 @@ if (etapa === 'ovisaco'){
     window.location = '/plagas/exportExcel?' + params.toString();
   });
 </script>
+
+<!-- ===== Modal imagen con carrusel ===== -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content bg-dark">
+      <div class="modal-header border-0">
+        <button type="button"
+                class="btn-close btn-close-white ms-auto"
+                data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="imageCarousel" class="carousel slide" data-bs-ride="false">
+          <div class="carousel-inner" id="carouselInner"></div>
+
+          <button class="carousel-control-prev" type="button"
+                  data-bs-target="#imageCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon"></span>
+          </button>
+
+          <button class="carousel-control-next" type="button"
+                  data-bs-target="#imageCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon"></span>
+          </button>
+        </div>
+          <div class="text-center text-white mt-3">
+          <div id="carouselCaption" class="small"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 
 
 </body>

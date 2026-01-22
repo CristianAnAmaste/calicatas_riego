@@ -114,7 +114,7 @@ router.get('/registro_calicata', ensureAuthenticated, async (req, res) => {
 
         console.log("📌 Parámetros recibidos:", { gen_fundo, gen_campo, id_variedad });
 
-        // ✅ Obtener las calicatas (si hay filtros, aplicarlos)
+        // ✅ Obtener las calicatas (si hay filtros, aplicarlos) c.conductividad_electrica
         let query = `
             SELECT 
                 c.id_calicata, 
@@ -462,6 +462,7 @@ function formatearFecha(fecha) {
             .text(`Cuartel: ${calicata.cuartel}`)
             .text(`Hilera: ${calicata.hilera}`)
             .text(`Num Planta: ${calicata.numplanta}`)
+            .text(`Conduvidad Agua de Riego: ${calicata.conductividad_electrica}`)
             .text(`Tipo de Suelo: ${calicata.tipo_suelo || 'No especificado'}`)
             .moveDown(1);
 
