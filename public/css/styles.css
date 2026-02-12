@@ -469,3 +469,37 @@ input[type="date"].uniform-input {
     color: #fff;
     text-align: center;
   }
+
+
+  
+/* Switch desktop/móvil */
+.desktop-only { display: block; }
+.mobile-only { display: none; }
+
+@media (max-width: 768px) {
+  :root{
+    --header-h: 64px;
+    --pad: 8px;
+  }
+
+  .header-bar{
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .logo-container img{
+    height: 38px;
+  }
+
+  .header-title{
+    font-size: 15px;
+  }
+
+  .desktop-only { display: none; }
+  .mobile-only { display: block; }
+
+  .iframe-wrapper iframe{
+    border-radius: 8px;
+    min-height: 420px;
+  }
+}

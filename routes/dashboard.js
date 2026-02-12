@@ -16,7 +16,7 @@ router.get('/graficofrigorifico', ensureAuthenticated, (req, res) => {
 });
 
 router.get('/graficoriego', ensureAuthenticated, (req, res) => {
-    res.render('graficoriego', { usuario: req.session.usuario });
+    res.render('dashboardmenu/graficoriego', { usuario: req.session.usuario });
 });
 
 
