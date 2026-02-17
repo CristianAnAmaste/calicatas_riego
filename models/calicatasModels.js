@@ -12,7 +12,7 @@ async function getFundos() {
                 WHERE estado = 1
                 AND ES_PACKING = 0
                 AND ES_ROL_PRIVADO = 0
-                AND Gen_Fundo NOT IN (2, 5, 17, 35, 39)
+                AND Gen_Fundo NOT IN (2, 5, 17, 39)
                 ORDER BY Nombre
                 `);
     console.log('Fundos obtenidos:', result.recordset);            
