@@ -46,6 +46,13 @@
               <option value="">Seleccione un Campo</option>
             </select>
           </div>
+
+          <div class="col-md-4">
+            <label for="id_variedad" class="form-label text-success">Variedad:</label>
+            <select id="id_variedad" name="id_variedad" class="form-select" disabled>
+              <option value="">Seleccione una Variedad</option>
+            </select>
+          </div>
   
             <div class="col-md-4">
             <label class="form-label text-success d-block">Tipo de Dato (elige 0 a 2):</label>
@@ -120,6 +127,7 @@
                 document.addEventListener("DOMContentLoaded", function () {
                 const fundoSelect = document.getElementById('gen_fundo');
                 const campoSelect = document.getElementById('gen_campo');
+                const variedadSelect = document.getElementById('id_variedad');
                 const tipoDatoChecks = document.querySelectorAll('.tipo-dato'); // checkboxes
                 const exportarPDF = document.getElementById('exportarPDF');
                 const fechaInicio = document.getElementById('fecha_inicio');
@@ -135,16 +143,74 @@
                 let totalPaginas = 1;
                 let ultimoLote = []; // <<< NUEVO: guardamos el dataset renderizado
 
-                async function cargarFundos() {
-                    const response = await fetch('/calicatas/getFundos');
-                    const fundos = await response.json();
-                    fundoSelect.innerHTML = '<option value="">Seleccione un Fundo</option>';
-                    fundos.forEach(fundo => {
+                function resetReporte() {
+                    tablaBody.innerHTML = `
+                    <tr>
+                      <td colspan="13" class="text-center text-muted">Seleccione filtros y genere el reporte.</td>
+                    </tr>
+                    `;
+                    paginacionDiv.innerHTML = '';
+                    exportarBtn.disabled = true;
+                    exportarPDF.disabled = true;
+                    ultimoLote = [];
+                    paginaActual = 1;
+                    totalPaginas = 1;
+                }
+
+                function llenarSelect(select, items, valueKey, textKey, placeholder, selectedValue = '') {
+                    select.innerHTML = `<option value="">${placeholder}</option>`;
+                    items.forEach(item => {
                     const option = document.createElement('option');
-                    option.value = fundo.id_fundo;
-                    option.textContent = fundo.nombre_fundo;
-                    fundoSelect.appendChild(option);
+                    option.value = item[valueKey];
+                    option.textContent = item[textKey];
+                    if (selectedValue && String(selectedValue) === String(item[valueKey])) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
                     });
+                    select.disabled = false;
+                }
+
+                async function actualizarOpciones(reintento = false) {
+                    if (!reintento) {
+                    resetReporte();
+                    }
+
+                    const params = new URLSearchParams({
+                    gen_fundo: fundoSelect.value,
+                    gen_campo: campoSelect.value,
+                    id_variedad: variedadSelect.value
+                    });
+
+                    const selectedFundo = fundoSelect.value;
+                    const selectedCampo = campoSelect.value;
+                    const selectedVariedad = variedadSelect.value;
+
+                    const response = await fetch(`/calicatas/getOpcionesReporteGeneral?${params.toString()}`);
+                    const { fundos, campos, variedades } = await response.json();
+
+                    llenarSelect(fundoSelect, fundos || [], 'id_fundo', 'nombre_fundo', 'Seleccione un Fundo', selectedFundo);
+                    llenarSelect(campoSelect, campos || [], 'id_campo', 'nombre_campo', 'Seleccione un Campo', selectedCampo);
+                    llenarSelect(variedadSelect, variedades || [], 'id_variedad', 'nombre_variedad', 'Seleccione una Variedad', selectedVariedad);
+
+                    let huboLimpieza = false;
+
+                    if (selectedFundo && !Array.from(fundoSelect.options).some(opt => opt.value === String(selectedFundo))) {
+                    fundoSelect.value = '';
+                    huboLimpieza = true;
+                    }
+                    if (selectedCampo && !Array.from(campoSelect.options).some(opt => opt.value === String(selectedCampo))) {
+                    campoSelect.value = '';
+                    huboLimpieza = true;
+                    }
+                    if (selectedVariedad && !Array.from(variedadSelect.options).some(opt => opt.value === String(selectedVariedad))) {
+                    variedadSelect.value = '';
+                    huboLimpieza = true;
+                    }
+
+                    if (huboLimpieza && !reintento) {
+                    await actualizarOpciones(true);
+                    }
                 }
 
                 function formatearFecha(fecha) {
@@ -181,42 +247,32 @@
                     });
                 });
 
-                // Fundo -> Campo
-                fundoSelect.addEventListener('change', async function () {
-                    const idFundo = this.value;
-                    campoSelect.innerHTML = '<option value="">Seleccione un Campo</option>';
-                    campoSelect.disabled = !idFundo;
-                    if (idFundo) {
-                    const response = await fetch(`/calicatas/getCampos/${idFundo}`);
-                    const campos = await response.json();
-                    campos.forEach(campo => {
-                        const option = document.createElement('option');
-                        option.value = campo.id_campo;
-                        option.textContent = campo.nombre_campo;
-                        campoSelect.appendChild(option);
-                    });
-                    }
-                });
+                fundoSelect.addEventListener('change', actualizarOpciones);
+                campoSelect.addEventListener('change', actualizarOpciones);
+                variedadSelect.addEventListener('change', actualizarOpciones);
+                fechaInicio.addEventListener('change', resetReporte);
+                fechaFin.addEventListener('change', resetReporte);
 
                 // ====== carga con paginación ======
                 window.cargarPagina = async function (pagina) {
                     paginaActual = pagina;
                     const idFundo = fundoSelect.value;
                     const idCampo = campoSelect.value;
+                    const idVariedad = variedadSelect.value;
                     const tiposSel = getTiposSeleccionados();
                     const tipoQuery = tiposToQueryParam(tiposSel);
                     const fechaIni = fechaInicio.value;
                     const fechaFinVal = fechaFin.value;
 
-                    if (!idFundo) {
-                    alert("Debe seleccionar un Fundo.");
+                    if (!idFundo && !idCampo && !idVariedad) {
+                    alert("Debe seleccionar al menos un filtro: Fundo, Campo o Variedad.");
                     return;
                     }
 
                     columnaDato.textContent = tiposToHeaderLabel(tiposSel);
 
                     const url = `/calicatas/getReporteGeneral?` +
-                    `gen_fundo=${idFundo}&gen_campo=${idCampo}&` +
+                    `gen_fundo=${idFundo}&gen_campo=${idCampo}&id_variedad=${idVariedad}&` +
                     `fecha_inicio=${fechaIni}&fecha_fin=${fechaFinVal}&` +
                     `tipo_dato=${encodeURIComponent(tipoQuery)}&pagina=${pagina}&limite=${limite}`;
 
@@ -536,7 +592,7 @@
                 }
 
                 // init
-                cargarFundos();
+                actualizarOpciones();
                 });
 </script>
 
