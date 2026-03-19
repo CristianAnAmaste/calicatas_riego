@@ -724,6 +724,87 @@ async function getPanelAlertasData(filters = {}) {
   }
 }
 
+async function getPanelAlertasFilterOptions(filters = {}) {
+  try {
+    const pool = await poolPromise;
+
+    const buildWhere = (exclude) => {
+      const conditions = [];
+
+      if (exclude !== 'fundo' && filters.fundo) {
+        conditions.push('c.gen_fundo = @fundo');
+      }
+
+      if (exclude !== 'campo' && filters.campo) {
+        conditions.push('c.gen_campo = @campo');
+      }
+
+      if (exclude !== 'variedad' && filters.variedad) {
+        conditions.push('c.id_variedad = @variedad');
+      }
+
+      return conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    };
+
+    const createRequest = () => {
+      const request = pool.request();
+
+      if (filters.fundo) {
+        request.input('fundo', sql.Int, parseInt(filters.fundo, 10));
+      }
+
+      if (filters.campo) {
+        request.input('campo', sql.Int, parseInt(filters.campo, 10));
+      }
+
+      if (filters.variedad) {
+        request.input('variedad', sql.Int, parseInt(filters.variedad, 10));
+      }
+
+      return request;
+    };
+
+    const [fundosResult, camposResult, variedadesResult] = await Promise.all([
+      createRequest().query(`
+        SELECT DISTINCT
+          gf.GEN_FUNDO AS id_fundo,
+          gf.Nombre AS nombre_fundo
+        FROM Calicatas_Nueva c
+        INNER JOIN GEN_FUNDO gf ON gf.GEN_FUNDO = c.gen_fundo
+        ${buildWhere('fundo')}
+        ORDER BY gf.Nombre
+      `),
+      createRequest().query(`
+        SELECT DISTINCT
+          gc.GEN_CAMPO AS id_campo,
+          gc.Nombre AS nombre_campo
+        FROM Calicatas_Nueva c
+        INNER JOIN GEN_CAMPO gc ON gc.GEN_CAMPO = c.gen_campo
+        ${buildWhere('campo')}
+        ORDER BY gc.Nombre
+      `),
+      createRequest().query(`
+        SELECT DISTINCT
+          gv.GEN_VARIEDAD AS id_variedad,
+          gv.Nombre AS nombre_variedad
+        FROM Calicatas_Nueva c
+        INNER JOIN GEN_VARIEDAD gv ON gv.GEN_VARIEDAD = c.id_variedad
+        ${buildWhere('variedad')}
+        ORDER BY gv.Nombre
+      `),
+    ]);
+
+    return {
+      fundos: fundosResult.recordset,
+      campos: camposResult.recordset,
+      variedades: variedadesResult.recordset,
+    };
+  } catch (err) {
+    console.error('Error obteniendo opciones de filtros del panel de alertas:', err);
+    throw err;
+  }
+}
+
 module.exports = {
   getCampos,
   getFundoById,
@@ -755,6 +836,7 @@ module.exports = {
   getCalicataById,
   getDatosCalicataById,
   getPanelAlertasData,
+  getPanelAlertasFilterOptions,
   getIdProfundidadByRango,
   insertDatosCalicata
 };

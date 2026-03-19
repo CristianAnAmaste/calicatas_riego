@@ -40,7 +40,7 @@
 
             <div class="col-12 col-lg-4">
               <label for="campo" class="form-label">Campo</label>
-              <select id="campo" name="campo" class="form-select" <%= filters.fundo ? '' : 'disabled' %>>
+              <select id="campo" name="campo" class="form-select">
                 <option value="">Todos</option>
                 <% campos.forEach(campo => { %>
                   <option value="<%= campo.id_campo %>" <%= String(filters.campo) === String(campo.id_campo) ? 'selected' : '' %>>
@@ -52,7 +52,7 @@
 
             <div class="col-12 col-lg-4">
               <label for="variedad" class="form-label">Variedad</label>
-              <select id="variedad" name="variedad" class="form-select" <%= filters.campo ? '' : 'disabled' %>>
+              <select id="variedad" name="variedad" class="form-select">
                 <option value="">Todas</option>
                 <% variedades.forEach(variedad => { %>
                   <option value="<%= variedad.id_variedad %>" <%= String(filters.variedad) === String(variedad.id_variedad) ? 'selected' : '' %>>
@@ -86,10 +86,76 @@
             </div>
           </div>
         <% } else { %>
-          <div class="mb-3 small text-muted">
-            Resultados: <strong><%= alertas.length %></strong>
+          <%
+            const buildPanelUrl = (pageNumber) => {
+              const params = new URLSearchParams({
+                buscar: '1',
+                page: String(pageNumber),
+              });
+
+              if (filters.fundo) params.set('fundo', filters.fundo);
+              if (filters.campo) params.set('campo', filters.campo);
+              if (filters.variedad) params.set('variedad', filters.variedad);
+              if (filters.fecha_inicio) params.set('fecha_inicio', filters.fecha_inicio);
+              if (filters.fecha_fin) params.set('fecha_fin', filters.fecha_fin);
+
+              return `/calicatas/panel-alertas?${params.toString()}`;
+            };
+
+            const buildPdfUrl = () => {
+              const params = new URLSearchParams({ buscar: '1' });
+
+              if (filters.fundo) params.set('fundo', filters.fundo);
+              if (filters.campo) params.set('campo', filters.campo);
+              if (filters.variedad) params.set('variedad', filters.variedad);
+              if (filters.fecha_inicio) params.set('fecha_inicio', filters.fecha_inicio);
+              if (filters.fecha_fin) params.set('fecha_fin', filters.fecha_fin);
+
+              return `/calicatas/panel-alertas/pdf?${params.toString()}`;
+            };
+          %>
+
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div class="small text-muted">
+              <% if (pagination.totalItems > 0) { %>
+                Mostrando <strong><%= pagination.startItem %></strong> a <strong><%= pagination.endItem %></strong>
+                de <strong><%= pagination.totalItems %></strong> resultados
+              <% } else { %>
+                Resultados: <strong>0</strong>
+              <% } %>
+            </div>
+
+            <% if (pagination.totalItems > 0) { %>
+              <a href="<%= buildPdfUrl() %>" class="btn btn-outline-danger">
+                Exportar PDF
+              </a>
+            <% } %>
           </div>
+
           <%- include('partials/panel_alertas_cards', { alertas }) %>
+
+          <% if (pagination.totalPages > 1) { %>
+            <nav aria-label="Paginación del panel de alertas" class="mt-4">
+              <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div class="small text-muted">
+                  Página <strong><%= pagination.page %></strong> de <strong><%= pagination.totalPages %></strong>
+                </div>
+
+                <div class="btn-group" role="group" aria-label="Navegación de páginas">
+                  <a
+                    href="<%= pagination.hasPreviousPage ? buildPanelUrl(pagination.page - 1) : '#' %>"
+                    class="btn btn-outline-secondary <%= pagination.hasPreviousPage ? '' : 'disabled' %>">
+                    Anterior
+                  </a>
+                  <a
+                    href="<%= pagination.hasNextPage ? buildPanelUrl(pagination.page + 1) : '#' %>"
+                    class="btn btn-outline-secondary <%= pagination.hasNextPage ? '' : 'disabled' %>">
+                    Siguiente
+                  </a>
+                </div>
+              </div>
+            </nav>
+          <% } %>
         <% } %>
       </div>
     </div>
@@ -100,58 +166,48 @@
       const fundoSelect = document.getElementById('fundo');
       const campoSelect = document.getElementById('campo');
       const variedadSelect = document.getElementById('variedad');
+      const selects = [
+        { element: fundoSelect, key: 'fundo', responseKey: 'fundos', valueKey: 'id_fundo', textKey: 'nombre_fundo', placeholder: 'Todos' },
+        { element: campoSelect, key: 'campo', responseKey: 'campos', valueKey: 'id_campo', textKey: 'nombre_campo', placeholder: 'Todos' },
+        { element: variedadSelect, key: 'variedad', responseKey: 'variedades', valueKey: 'id_variedad', textKey: 'nombre_variedad', placeholder: 'Todas' },
+      ];
 
-      const fillSelect = (select, items, valueKey, textKey, placeholder) => {
-        const currentValue = select.dataset.currentValue || '';
+      const fillSelect = (select, items, valueKey, textKey, placeholder, selectedValue) => {
         select.innerHTML = `<option value="">${placeholder}</option>`;
 
         items.forEach((item) => {
           const option = document.createElement('option');
           option.value = item[valueKey];
           option.textContent = item[textKey];
-          if (String(currentValue) === String(item[valueKey])) {
+          if (String(selectedValue) === String(item[valueKey])) {
             option.selected = true;
           }
           select.appendChild(option);
         });
+
+        select.value = items.some((item) => String(item[valueKey]) === String(selectedValue))
+          ? String(selectedValue)
+          : '';
       };
 
-      campoSelect.dataset.currentValue = '<%= filters.campo %>';
-      variedadSelect.dataset.currentValue = '<%= filters.variedad %>';
+      const syncOptions = async () => {
+        const previousValues = {
+          fundo: fundoSelect.value,
+          campo: campoSelect.value,
+          variedad: variedadSelect.value,
+        };
 
-      fundoSelect.addEventListener('change', async () => {
-        const fundoId = fundoSelect.value;
-        campoSelect.dataset.currentValue = '';
-        variedadSelect.dataset.currentValue = '';
-        variedadSelect.innerHTML = '<option value="">Todas</option>';
-        variedadSelect.disabled = true;
+        const params = new URLSearchParams(previousValues);
+        const response = await fetch(`/calicatas/panel-alertas/opciones?${params.toString()}`);
+        const options = await response.json();
 
-        if (!fundoId) {
-          campoSelect.innerHTML = '<option value="">Todos</option>';
-          campoSelect.disabled = true;
-          return;
-        }
+        selects.forEach(({ element, key, responseKey, valueKey, textKey, placeholder }) => {
+          fillSelect(element, options[responseKey] || [], valueKey, textKey, placeholder, previousValues[key]);
+        });
+      };
 
-        const response = await fetch(`/calicatas/getCampos/${fundoId}`);
-        const campos = await response.json();
-        fillSelect(campoSelect, campos, 'id_campo', 'nombre_campo', 'Todos');
-        campoSelect.disabled = false;
-      });
-
-      campoSelect.addEventListener('change', async () => {
-        const campoId = campoSelect.value;
-        variedadSelect.dataset.currentValue = '';
-
-        if (!campoId) {
-          variedadSelect.innerHTML = '<option value="">Todas</option>';
-          variedadSelect.disabled = true;
-          return;
-        }
-
-        const response = await fetch(`/calicatas/getVariedades/${campoId}`);
-        const variedades = await response.json();
-        fillSelect(variedadSelect, variedades, 'id_variedad', 'nombre_variedad', 'Todas');
-        variedadSelect.disabled = false;
+      selects.forEach(({ element }) => {
+        element.addEventListener('change', syncOptions);
       });
     });
   </script>

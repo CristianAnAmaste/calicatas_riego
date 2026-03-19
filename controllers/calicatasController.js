@@ -1,6 +1,7 @@
 // controllers/calicatasController.js
 const calicatasModel = require('../models/calicatasModels');
 const multer = require('multer');
+const PDFDocument = require('pdfkit');
 const sfrModel = require('../models/sfrModels'); // si lo usas para insertar SFR
 const calicataAlertasService = require('../services/calicataAlertasService');
 
@@ -9,6 +10,328 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
 });
+
+const ALERTAS_PER_PAGE = 5;
+const PDF_PAGE_MARGIN = 24;
+const PDF_COLUMN_GAP = 16;
+const PDF_ROW_GAP = 14;
+const PDF_CARD_PADDING = 10;
+
+function getPanelAlertasFilters(source = {}) {
+  return {
+    fundo: source.fundo || '',
+    campo: source.campo || '',
+    variedad: source.variedad || '',
+    fecha_inicio: source.fecha_inicio || '',
+    fecha_fin: source.fecha_fin || '',
+  };
+}
+
+function chunkArray(items, size) {
+  const chunks = [];
+
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+
+  return chunks;
+}
+
+async function getPanelAlertasResult(filters) {
+  const rawRows = await calicatasModel.getPanelAlertasData(filters);
+  return calicataAlertasService.buildAlertPanel(rawRows);
+}
+
+function paginateItems(items, page, perPage) {
+  const totalItems = items.length;
+  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / perPage);
+  const safePage = totalPages === 0 ? 1 : Math.min(Math.max(page, 1), totalPages);
+  const startIndex = totalItems === 0 ? 0 : (safePage - 1) * perPage;
+  const endIndex = totalItems === 0 ? 0 : Math.min(startIndex + perPage, totalItems);
+
+  return {
+    items: items.slice(startIndex, endIndex),
+    page: safePage,
+    perPage,
+    totalItems,
+    totalPages,
+    hasPreviousPage: safePage > 1,
+    hasNextPage: safePage < totalPages,
+    startItem: totalItems === 0 ? 0 : startIndex + 1,
+    endItem: endIndex,
+  };
+}
+
+function formatDate(fecha) {
+  return new Date(fecha).toLocaleDateString('es-CL');
+}
+
+function buildAlertasPdfPages(calicatas) {
+  const firstPageItems = calicatas.slice(0, 2);
+  const remainingItems = calicatas.slice(2);
+  const remainingChunks = chunkArray(remainingItems, 4);
+  const pages = [];
+
+  if (firstPageItems.length > 0) {
+    pages.push({
+      showTitle: true,
+      items: firstPageItems,
+    });
+  }
+
+  remainingChunks.forEach((chunk) => {
+    pages.push({
+      showTitle: false,
+      items: chunk,
+    });
+  });
+
+  return pages;
+}
+
+function getPdfPageLayout(doc, showTitle) {
+  const usableWidth = doc.page.width - (PDF_PAGE_MARGIN * 2);
+  const topOffset = showTitle ? 62 : 28;
+  const usableHeight = doc.page.height - PDF_PAGE_MARGIN - topOffset - 18;
+
+  return {
+    left: PDF_PAGE_MARGIN,
+    top: topOffset,
+    usableWidth,
+    usableHeight,
+    cardWidth: (usableWidth - PDF_COLUMN_GAP) / 2,
+    cardHeight: (usableHeight - PDF_ROW_GAP) / 2,
+  };
+}
+
+function drawPdfHeader(doc, { showTitle, totalItems }) {
+  if (!showTitle) return;
+
+  doc
+    .fillColor('#198754')
+    .font('Helvetica-Bold')
+    .fontSize(17)
+    .text('Calicatas con anomalías', PDF_PAGE_MARGIN, PDF_PAGE_MARGIN, {
+      width: doc.page.width - (PDF_PAGE_MARGIN * 2),
+      align: 'center',
+    });
+
+  doc
+    .fillColor('#555555')
+    .font('Helvetica')
+    .fontSize(9)
+    .text(
+      `Exportación del panel de alertas. Total exportado: ${totalItems}`,
+      PDF_PAGE_MARGIN,
+      PDF_PAGE_MARGIN + 21,
+      {
+        width: doc.page.width - (PDF_PAGE_MARGIN * 2),
+        align: 'center',
+      }
+    );
+}
+
+function drawPdfFooter(doc, pageNumber, totalPages) {
+  const footerY = doc.page.height - doc.page.margins.bottom - 10;
+
+  doc
+    .fillColor('#777777')
+    .font('Helvetica')
+    .fontSize(8)
+    .text(
+      `Página ${pageNumber} de ${totalPages}`,
+      PDF_PAGE_MARGIN,
+      footerY,
+      {
+        width: doc.page.width - (PDF_PAGE_MARGIN * 2),
+        align: 'center',
+        lineBreak: false,
+      }
+    );
+}
+
+function drawLabelValue(doc, x, y, label, value, { width, alert = false } = {}) {
+  doc
+    .fillColor('#5d6c63')
+    .font('Helvetica-Bold')
+    .fontSize(7.2)
+    .text(`${label}:`, x, y, {
+      width: 50,
+      lineBreak: false,
+    });
+
+  doc
+    .fillColor(alert ? '#c62828' : '#2f2f2f')
+    .font(alert ? 'Helvetica-Bold' : 'Helvetica')
+    .fontSize(7.2)
+    .text(String(value), x + 50, y, {
+      width,
+      lineBreak: false,
+    });
+}
+
+function drawConductividadTable(doc, calicata, x, y, width) {
+  const firstCol = 48;
+  const otherCol = (width - firstCol) / 3;
+  const colWidths = [firstCol, otherCol, otherCol, otherCol];
+  const rowHeight = 14;
+  const headers = ['Prof.', 'OLR', 'PLT', 'LLR'];
+  let rowY = y;
+  let currentX = x;
+
+  headers.forEach((header, index) => {
+    doc
+      .lineWidth(0.35)
+      .fillColor('#eaf7ee')
+      .rect(currentX, rowY, colWidths[index], rowHeight)
+      .fillAndStroke('#eaf7ee', '#c7ddd0');
+
+    doc
+      .fillColor('#1f4d32')
+      .font('Helvetica-Bold')
+      .fontSize(7)
+      .text(header, currentX, rowY + 3.5, {
+        width: colWidths[index],
+        align: 'center',
+        lineBreak: false,
+      });
+
+    currentX += colWidths[index];
+  });
+
+  rowY += rowHeight;
+
+  calicata.matrizConductividad.forEach((fila) => {
+    currentX = x;
+    const values = [fila.profundidadLabel, ...fila.cells];
+
+    values.forEach((value, index) => {
+      const isAlertCell = index > 0 && value.comprometido;
+      const backgroundColor = isAlertCell ? '#fdeaea' : '#ffffff';
+      const textColor = isAlertCell ? '#c62828' : '#333333';
+      const cellText = index === 0 ? value : value.conductividadTexto;
+
+      doc
+        .lineWidth(0.3)
+        .fillColor(backgroundColor)
+        .rect(currentX, rowY, colWidths[index], rowHeight)
+        .fillAndStroke(backgroundColor, '#d8d8d8');
+
+      doc
+        .fillColor(textColor)
+        .font(index === 0 || isAlertCell ? 'Helvetica-Bold' : 'Helvetica')
+        .fontSize(6.9)
+        .text(cellText, currentX, rowY + 3.5, {
+          width: colWidths[index],
+          align: 'center',
+          lineBreak: false,
+        });
+
+      currentX += colWidths[index];
+    });
+
+    rowY += rowHeight;
+  });
+}
+
+function drawCalicataCard(doc, calicata, position) {
+  const { x, y, width, height } = position;
+  const contentX = x + PDF_CARD_PADDING;
+  const contentWidth = width - (PDF_CARD_PADDING * 2);
+  const detailsWidth = Math.min(165, Math.max(145, contentWidth * 0.48));
+  const tableX = contentX + detailsWidth + 8;
+  const tableWidth = contentWidth - detailsWidth - 8;
+
+  doc
+    .roundedRect(x, y, width, height, 8)
+    .fillAndStroke('#ffffff', '#dce8df');
+
+  doc
+    .fillColor('#198754')
+    .font('Helvetica-Bold')
+    .fontSize(10.2)
+    .text(`Calicata #${calicata.id_calicata}`, contentX, y + 8, {
+      width: contentWidth,
+      lineBreak: false,
+    });
+
+  const alertLabels = [];
+  if (calicata.alertaConductividad) alertLabels.push('ALERTA CONDUCTIVIDAD');
+  if (calicata.alertaNotaRadicular) alertLabels.push('ALERTA NOTA RADICULAR');
+
+  if (alertLabels.length) {
+    doc
+      .fillColor('#c62828')
+      .font('Helvetica-Bold')
+      .fontSize(7.2)
+      .text(alertLabels.join(' | '), contentX, y + 22, {
+        width: contentWidth,
+      });
+  }
+
+  const rows = [
+    { label: 'Fecha', value: formatDate(calicata.fecha), alert: false },
+    { label: 'Fundo', value: calicata.fundo, alert: false },
+    { label: 'Campo', value: calicata.campo, alert: false },
+    { label: 'Cuartel', value: calicata.cuartel, alert: false },
+    { label: 'Variedad', value: calicata.variedad, alert: false },
+    { label: 'C. agua', value: calicata.conductividadAguaTexto, alert: false },
+    { label: 'Resumen', value: calicata.resumenConductividad, alert: false },
+    { label: 'Puntos', value: String(calicata.puntosComprometidos), alert: calicata.puntosComprometidos > 0 },
+    { label: 'Nota rad.', value: calicata.notaRadicularTexto, alert: calicata.alertaNotaRadicular },
+  ];
+
+  let rowY = y + 38;
+  rows.forEach(({ label, value, alert }) => {
+    drawLabelValue(doc, contentX, rowY, label, value, {
+      width: detailsWidth - 54,
+      alert,
+    });
+    rowY += 11;
+  });
+
+  doc
+    .fillColor('#666666')
+    .font('Helvetica')
+    .fontSize(6.8)
+    .text('Umbral: punto >= agua + 0.60', contentX, y + height - 16, {
+      width: detailsWidth,
+      lineBreak: false,
+    });
+
+  doc
+    .fillColor('#5d6c63')
+    .font('Helvetica-Bold')
+    .fontSize(7.2)
+    .text('Detalle conductividad', tableX, y + 38, {
+      width: tableWidth,
+      align: 'center',
+      lineBreak: false,
+    });
+
+  drawConductividadTable(doc, calicata, tableX, y + 49, tableWidth);
+}
+
+function drawPdfPage(doc, { showTitle, items, pageNumber, totalPages, totalItems }) {
+  const layout = getPdfPageLayout(doc, showTitle);
+
+  drawPdfHeader(doc, { showTitle, totalItems });
+
+  items.forEach((calicata, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
+    const position = {
+      x: layout.left + (col * (layout.cardWidth + PDF_COLUMN_GAP)),
+      y: layout.top + (row * (layout.cardHeight + PDF_ROW_GAP)),
+      width: layout.cardWidth,
+      height: layout.cardHeight,
+    };
+
+    drawCalicataCard(doc, calicata, position);
+  });
+
+  drawPdfFooter(doc, pageNumber, totalPages);
+}
 
 // =============================
 // VISTA: Formulario de Calicatas
@@ -279,27 +602,30 @@ async function showReporteGeneral(req, res) {
 
 async function showPanelAlertas(req, res) {
   try {
-    const filters = {
-      fundo: req.query.fundo || '',
-      campo: req.query.campo || '',
-      variedad: req.query.variedad || '',
-      fecha_inicio: req.query.fecha_inicio || '',
-      fecha_fin: req.query.fecha_fin || '',
-    };
+    const filters = getPanelAlertasFilters(req.query);
+    const requestedPage = parseInt(req.query.page, 10);
+    const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
     const buscar = req.query.buscar === '1';
 
-    const [fundos, campos, variedades] = await Promise.all([
-      calicatasModel.getFundos(),
-      filters.fundo ? calicatasModel.getCampos(filters.fundo) : Promise.resolve([]),
-      filters.campo ? calicatasModel.getVariedadesPorCampo(filters.campo) : Promise.resolve([]),
-    ]);
+    const { fundos, campos, variedades } = await calicatasModel.getPanelAlertasFilterOptions(filters);
 
     let alertas = [];
+    let pagination = {
+      page: 1,
+      perPage: ALERTAS_PER_PAGE,
+      totalItems: 0,
+      totalPages: 0,
+      hasPreviousPage: false,
+      hasNextPage: false,
+      startItem: 0,
+      endItem: 0,
+    };
 
     if (buscar) {
-      const rawRows = await calicatasModel.getPanelAlertasData(filters);
-      alertas = calicataAlertasService.buildAlertPanel(rawRows);
+      const allAlertas = await getPanelAlertasResult(filters);
+      pagination = paginateItems(allAlertas, page, ALERTAS_PER_PAGE);
+      alertas = pagination.items;
     }
 
     res.render('panel_alertas', {
@@ -310,6 +636,7 @@ async function showPanelAlertas(req, res) {
       filters,
       buscar,
       alertas,
+      pagination,
       reglas: {
         deltaConductividad: calicataAlertasService.DELTA_CONDUCTIVIDAD_ALERTA,
         umbralNotaRadicular: calicataAlertasService.UMBRAL_NOTA_RADICULAR,
@@ -318,6 +645,63 @@ async function showPanelAlertas(req, res) {
   } catch (err) {
     console.error('Error cargando panel de alertas:', err);
     res.status(500).send('Error cargando panel de alertas');
+  }
+}
+
+async function getPanelAlertasFilterOptions(req, res) {
+  try {
+    const filters = {
+      fundo: req.query.fundo || '',
+      campo: req.query.campo || '',
+      variedad: req.query.variedad || '',
+    };
+
+    const options = await calicatasModel.getPanelAlertasFilterOptions(filters);
+    res.json(options);
+  } catch (err) {
+    console.error('Error obteniendo opciones del panel de alertas:', err);
+    res.status(500).json({ error: 'Error obteniendo opciones del panel de alertas' });
+  }
+}
+
+async function exportPanelAlertasPdf(req, res) {
+  try {
+    const filters = getPanelAlertasFilters(req.query);
+    const calicatas = await getPanelAlertasResult(filters);
+
+    if (!calicatas.length) {
+      return res.status(404).send('No se encontraron calicatas en alerta para exportar con los filtros actuales.');
+    }
+
+    const pages = buildAlertasPdfPages(calicatas);
+    const totalPages = pages.length;
+
+    const doc = new PDFDocument({
+      margin: PDF_PAGE_MARGIN,
+      size: 'A4',
+      layout: 'landscape',
+      autoFirstPage: false,
+    });
+
+    res.setHeader('Content-Disposition', 'attachment; filename="panel_alertas_calicatas.pdf"');
+    res.setHeader('Content-Type', 'application/pdf');
+    doc.pipe(res);
+
+    pages.forEach((page, index) => {
+      doc.addPage();
+      drawPdfPage(doc, {
+        showTitle: page.showTitle,
+        items: page.items,
+        pageNumber: index + 1,
+        totalPages,
+        totalItems: calicatas.length,
+      });
+    });
+
+    doc.end();
+  } catch (err) {
+    console.error('Error exportando PDF del panel de alertas:', err);
+    res.status(500).send('Error exportando PDF del panel de alertas');
   }
 }
 
@@ -414,4 +798,6 @@ module.exports = {
   // reportes
   showReporteGeneral,
   showPanelAlertas,
+  getPanelAlertasFilterOptions,
+  exportPanelAlertasPdf,
 };
