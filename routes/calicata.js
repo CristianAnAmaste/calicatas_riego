@@ -32,6 +32,7 @@ const upload = multer({
 
 // Ruta para mostrar el formulario
 router.get('/form', ensureAuthenticated, calicatasController.showForm);
+router.get('/panel-alertas', ensureAuthenticated, calicatasController.showPanelAlertas);
 
 
 // Rutas dinámicas

@@ -652,6 +652,78 @@ async function getDatosCalicataById(id_calicata) {
   }
 }
 
+async function getPanelAlertasData(filters = {}) {
+  try {
+    const pool = await poolPromise;
+    const request = pool.request();
+    const conditions = [];
+
+    if (filters.fundo) {
+      conditions.push('c.gen_fundo = @fundo');
+      request.input('fundo', sql.Int, parseInt(filters.fundo, 10));
+    }
+
+    if (filters.campo) {
+      conditions.push('c.gen_campo = @campo');
+      request.input('campo', sql.Int, parseInt(filters.campo, 10));
+    }
+
+    if (filters.variedad) {
+      conditions.push('c.id_variedad = @variedad');
+      request.input('variedad', sql.Int, parseInt(filters.variedad, 10));
+    }
+
+    if (filters.fecha_inicio) {
+      conditions.push('c.fecha >= @fecha_inicio');
+      request.input('fecha_inicio', sql.Date, filters.fecha_inicio);
+    }
+
+    if (filters.fecha_fin) {
+      conditions.push('c.fecha <= @fecha_fin');
+      request.input('fecha_fin', sql.Date, filters.fecha_fin);
+    }
+
+    const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const result = await request.query(`
+      SELECT
+        c.id_calicata,
+        c.fecha,
+        c.gen_fundo,
+        c.gen_campo,
+        c.id_variedad,
+        c.gen_cuartel,
+        gf.Nombre AS nombre_fundo,
+        gc.Nombre AS nombre_campo,
+        gv.Nombre AS nombre_variedad,
+        gcu.CODIGO AS codigo_cuartel,
+        c.conductividad_agua,
+        c.nota_sistema_radicular,
+        dc.id_dato,
+        dc.conductividad_electrica,
+        p.id_profundidad,
+        p.rango_profundidad,
+        lp.id_lado,
+        lp.nombre_lado
+      FROM Calicatas_Nueva c
+      INNER JOIN GEN_FUNDO gf ON gf.GEN_FUNDO = c.gen_fundo
+      INNER JOIN GEN_CAMPO gc ON gc.GEN_CAMPO = c.gen_campo
+      INNER JOIN GEN_VARIEDAD gv ON gv.GEN_VARIEDAD = c.id_variedad
+      INNER JOIN GEN_CUARTEL gcu ON gcu.GEN_CUARTEL = c.gen_cuartel
+      LEFT JOIN DatosCalicata dc ON dc.id_calicata = c.id_calicata
+      LEFT JOIN Profundidad p ON p.id_profundidad = dc.id_profundidad
+      LEFT JOIN LadoPlanta lp ON lp.id_lado = dc.id_lado
+      ${whereClause}
+      ORDER BY c.fecha DESC, c.id_calicata DESC, p.id_profundidad ASC, lp.id_lado ASC
+    `);
+
+    return result.recordset;
+  } catch (err) {
+    console.error('Error obteniendo datos del panel de alertas:', err);
+    throw err;
+  }
+}
+
 module.exports = {
   getCampos,
   getFundoById,
@@ -682,6 +754,7 @@ module.exports = {
   insertMultipleDatosCalicata,
   getCalicataById,
   getDatosCalicataById,
+  getPanelAlertasData,
   getIdProfundidadByRango,
   insertDatosCalicata
 };

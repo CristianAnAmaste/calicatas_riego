@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Alertas de Calicatas</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4 py-lg-5">
+    <div class="card shadow-sm border-0 alert-panel-shell">
+      <div class="card-body p-4 p-lg-5">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+          <div>
+            <h2 class="text-success mb-1">Panel de Alertas de Calicatas</h2>
+            <p class="text-muted mb-0">Se muestran solo alertas de conductividad y nota radicular.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="/calicatas/reporteGeneral" class="btn btn-outline-success">Ir a Reporte General</a>
+            <a href="/menu" class="btn btn-outline-secondary">Volver al menú de calicatas</a>
+          </div>
+        </div>
+
+        <form method="GET" action="/calicatas/panel-alertas" class="mb-4">
+          <input type="hidden" name="buscar" value="1">
+
+          <div class="row g-3 align-items-end mb-3">
+            <div class="col-12 col-lg-4">
+              <label for="fundo" class="form-label">Fundo</label>
+              <select id="fundo" name="fundo" class="form-select">
+                <option value="">Todos</option>
+                <% fundos.forEach(fundo => { %>
+                  <option value="<%= fundo.id_fundo %>" <%= String(filters.fundo) === String(fundo.id_fundo) ? 'selected' : '' %>>
+                    <%= fundo.nombre_fundo %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="col-12 col-lg-4">
+              <label for="campo" class="form-label">Campo</label>
+              <select id="campo" name="campo" class="form-select" <%= filters.fundo ? '' : 'disabled' %>>
+                <option value="">Todos</option>
+                <% campos.forEach(campo => { %>
+                  <option value="<%= campo.id_campo %>" <%= String(filters.campo) === String(campo.id_campo) ? 'selected' : '' %>>
+                    <%= campo.nombre_campo %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="col-12 col-lg-4">
+              <label for="variedad" class="form-label">Variedad</label>
+              <select id="variedad" name="variedad" class="form-select" <%= filters.campo ? '' : 'disabled' %>>
+                <option value="">Todas</option>
+                <% variedades.forEach(variedad => { %>
+                  <option value="<%= variedad.id_variedad %>" <%= String(filters.variedad) === String(variedad.id_variedad) ? 'selected' : '' %>>
+                    <%= variedad.nombre_variedad %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-4">
+              <label for="fecha_inicio" class="form-label">Fecha inicio</label>
+              <input type="date" id="fecha_inicio" name="fecha_inicio" class="form-control" value="<%= filters.fecha_inicio %>">
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="fecha_fin" class="form-label">Fecha fin</label>
+              <input type="date" id="fecha_fin" name="fecha_fin" class="form-control" value="<%= filters.fecha_fin %>">
+            </div>
+            <div class="col-12 col-md-4 d-grid">
+              <button type="submit" class="btn btn-success">Aplicar filtros</button>
+            </div>
+          </div>
+        </form>
+
+        <% if (!buscar) { %>
+          <div class="card border-0 bg-light-subtle">
+            <div class="card-body text-center py-5">
+              <h5 class="text-success mb-2">Panel listo para consultar</h5>
+              <p class="text-muted mb-0">Selecciona filtros si lo necesitas y presiona <strong>Aplicar filtros</strong>.</p>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="mb-3 small text-muted">
+            Resultados: <strong><%= alertas.length %></strong>
+          </div>
+          <%- include('partials/panel_alertas_cards', { alertas }) %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const fundoSelect = document.getElementById('fundo');
+      const campoSelect = document.getElementById('campo');
+      const variedadSelect = document.getElementById('variedad');
+
+      const fillSelect = (select, items, valueKey, textKey, placeholder) => {
+        const currentValue = select.dataset.currentValue || '';
+        select.innerHTML = `<option value="">${placeholder}</option>`;
+
+        items.forEach((item) => {
+          const option = document.createElement('option');
+          option.value = item[valueKey];
+          option.textContent = item[textKey];
+          if (String(currentValue) === String(item[valueKey])) {
+            option.selected = true;
+          }
+          select.appendChild(option);
+        });
+      };
+
+      campoSelect.dataset.currentValue = '<%= filters.campo %>';
+      variedadSelect.dataset.currentValue = '<%= filters.variedad %>';
+
+      fundoSelect.addEventListener('change', async () => {
+        const fundoId = fundoSelect.value;
+        campoSelect.dataset.currentValue = '';
+        variedadSelect.dataset.currentValue = '';
+        variedadSelect.innerHTML = '<option value="">Todas</option>';
+        variedadSelect.disabled = true;
+
+        if (!fundoId) {
+          campoSelect.innerHTML = '<option value="">Todos</option>';
+          campoSelect.disabled = true;
+          return;
+        }
+
+        const response = await fetch(`/calicatas/getCampos/${fundoId}`);
+        const campos = await response.json();
+        fillSelect(campoSelect, campos, 'id_campo', 'nombre_campo', 'Todos');
+        campoSelect.disabled = false;
+      });
+
+      campoSelect.addEventListener('change', async () => {
+        const campoId = campoSelect.value;
+        variedadSelect.dataset.currentValue = '';
+
+        if (!campoId) {
+          variedadSelect.innerHTML = '<option value="">Todas</option>';
+          variedadSelect.disabled = true;
+          return;
+        }
+
+        const response = await fetch(`/calicatas/getVariedades/${campoId}`);
+        const variedades = await response.json();
+        fillSelect(variedadSelect, variedades, 'id_variedad', 'nombre_variedad', 'Todas');
+        variedadSelect.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

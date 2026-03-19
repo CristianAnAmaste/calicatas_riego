@@ -503,3 +503,34 @@ input[type="date"].uniform-input {
     min-height: 420px;
   }
 }
+
+/* Panel de alertas */
+.alert-panel-shell {
+  background: #f0fdf5;
+  border-radius: 1rem;
+}
+
+.alert-card {
+  border-left: 4px solid #198754;
+}
+
+.alert-info-box {
+  height: 100%;
+  background: #ffffff;
+  border: 1px solid #d8ead8;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+}
+
+.alert-info-label {
+  font-size: 0.8rem;
+  color: #5f6f65;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.25rem;
+}
+
+.alert-info-value {
+  color: #1f4d32;
+  font-weight: 600;
+}

@@ -1,0 +1,106 @@
+<% if (!alertas.length) { %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body text-center py-5">
+      <h5 class="text-success mb-2">No se encontraron calicatas con alertas visibles</h5>
+      <p class="text-muted mb-0">Ajusta los filtros y presiona <strong>Aplicar filtros</strong>.</p>
+    </div>
+  </div>
+<% } %>
+
+<% alertas.forEach(calicata => { %>
+  <article class="card shadow-sm border-0 mb-4 alert-card">
+    <div class="card-body p-4">
+      <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
+        <div>
+          <h5 class="mb-1 text-success">Calicata #<%= calicata.id_calicata %></h5>
+          <div class="text-muted small">
+            <span><%= new Date(calicata.fecha).toLocaleDateString('es-CL') %></span>
+            <span class="mx-2">|</span>
+            <span><%= calicata.fundo %></span>
+            <span class="mx-2">|</span>
+            <span><%= calicata.campo %></span>
+            <span class="mx-2">|</span>
+            <span>Cuartel <%= calicata.cuartel %></span>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-self-start">
+          <% if (calicata.alertaConductividad) { %>
+            <span class="badge rounded-pill text-bg-danger px-3 py-2">Alerta conductividad</span>
+          <% } %>
+          <% if (calicata.alertaNotaRadicular) { %>
+            <span class="badge rounded-pill text-bg-warning px-3 py-2">Alerta nota radicular</span>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6 col-xl-2">
+          <div class="alert-info-box">
+            <div class="alert-info-label">Variedad</div>
+            <div class="alert-info-value"><%= calicata.variedad %></div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-2">
+          <div class="alert-info-box">
+            <div class="alert-info-label">C.E. agua</div>
+            <div class="alert-info-value"><%= calicata.conductividadAguaTexto %></div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="alert-info-box">
+            <div class="alert-info-label">Resumen detalle</div>
+            <div class="alert-info-value"><%= calicata.resumenConductividad %></div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="alert-info-box">
+            <div class="alert-info-label">Puntos comprometidos</div>
+            <div class="alert-info-value"><%= calicata.puntosComprometidos %></div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-2">
+          <div class="alert-info-box">
+            <div class="alert-info-label">Nota radicular</div>
+            <div class="alert-info-value"><%= calicata.notaRadicularTexto %></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive mb-3">
+        <table class="table table-sm table-bordered align-middle mb-0">
+          <thead class="table-success text-center">
+            <tr>
+              <th>Profundidad</th>
+              <th>OLR</th>
+              <th>PLT</th>
+              <th>LLR</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% calicata.matrizConductividad.forEach(fila => { %>
+              <tr>
+                <td class="fw-semibold"><%= fila.profundidadLabel %></td>
+                <% fila.cells.forEach(cell => { %>
+                  <td class="text-center <%= cell.comprometido ? 'table-danger fw-semibold' : '' %>">
+                    <%= cell.conductividadTexto %>
+                  </td>
+                <% }) %>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div class="small text-muted">
+          Umbral de alerta de conductividad: punto >= agua + 0.60
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/calicatas/ver/<%= calicata.id_calicata %>" class="btn btn-outline-success">Ver detalle</a>
+          <a href="/calicatas/downloadPDF/<%= calicata.id_calicata %>" class="btn btn-outline-secondary">PDF</a>
+        </div>
+      </div>
+    </div>
+  </article>
+<% }) %>

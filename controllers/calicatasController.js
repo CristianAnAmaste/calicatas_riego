@@ -2,6 +2,7 @@
 const calicatasModel = require('../models/calicatasModels');
 const multer = require('multer');
 const sfrModel = require('../models/sfrModels'); // si lo usas para insertar SFR
+const calicataAlertasService = require('../services/calicataAlertasService');
 
 // Multer (si subes imagen en el formulario)
 const upload = multer({
@@ -276,6 +277,50 @@ async function showReporteGeneral(req, res) {
   }
 }
 
+async function showPanelAlertas(req, res) {
+  try {
+    const filters = {
+      fundo: req.query.fundo || '',
+      campo: req.query.campo || '',
+      variedad: req.query.variedad || '',
+      fecha_inicio: req.query.fecha_inicio || '',
+      fecha_fin: req.query.fecha_fin || '',
+    };
+
+    const buscar = req.query.buscar === '1';
+
+    const [fundos, campos, variedades] = await Promise.all([
+      calicatasModel.getFundos(),
+      filters.fundo ? calicatasModel.getCampos(filters.fundo) : Promise.resolve([]),
+      filters.campo ? calicatasModel.getVariedadesPorCampo(filters.campo) : Promise.resolve([]),
+    ]);
+
+    let alertas = [];
+
+    if (buscar) {
+      const rawRows = await calicatasModel.getPanelAlertasData(filters);
+      alertas = calicataAlertasService.buildAlertPanel(rawRows);
+    }
+
+    res.render('panel_alertas', {
+      usuario: req.session?.usuario || req.user || null,
+      fundos,
+      campos,
+      variedades,
+      filters,
+      buscar,
+      alertas,
+      reglas: {
+        deltaConductividad: calicataAlertasService.DELTA_CONDUCTIVIDAD_ALERTA,
+        umbralNotaRadicular: calicataAlertasService.UMBRAL_NOTA_RADICULAR,
+      },
+    });
+  } catch (err) {
+    console.error('Error cargando panel de alertas:', err);
+    res.status(500).send('Error cargando panel de alertas');
+  }
+}
+
 // =============================
 // INSERT: Detalle de Calicata
 // =============================
@@ -368,4 +413,5 @@ module.exports = {
 
   // reportes
   showReporteGeneral,
+  showPanelAlertas,
 };
