@@ -163,10 +163,21 @@
             });
 
             function formatearFecha(fecha) {
+                            if (!fecha) return '';
+                            const valor = typeof fecha === 'string' ? fecha.slice(0, 10) : '';
+                            const match = valor.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+                            if (match) {
+                                const [, anio, mes, dia] = match;
+                                return `${dia}-${mes}-${anio}`;
+                            }
+
                             const d = new Date(fecha);
-                            const dia = String(d.getDate()).padStart(2, '0');
-                            const mes = String(d.getMonth() + 1).padStart(2, '0'); // Los meses comienzan en 0
-                            const anio = d.getFullYear();
+                            if (Number.isNaN(d.getTime())) return '';
+
+                            const dia = String(d.getUTCDate()).padStart(2, '0');
+                            const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
+                            const anio = d.getUTCFullYear();
                             return `${dia}-${mes}-${anio}`;
                 }
 
@@ -215,7 +226,7 @@
                                 detailRow.innerHTML = `
                                     <td colspan="7">
                                         <div class="calicataDetails" id="detalle-${calicata.id_calicata}" style="display: none; padding: 10px; border: 1px solid #ddd; margin-top: 5px;">
-                                            <p><strong>Fecha:</strong> ${new Date(calicata.fecha).toISOString().split('T')[0]}</p>
+                                            <p><strong>Fecha:</strong> ${formatearFecha(calicata.fecha)}</p>
                                             <div id="matrices-${calicata.id_calicata}">No se encuentran datos</div>
                                         </div>
                                     </td>

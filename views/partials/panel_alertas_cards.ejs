@@ -14,7 +14,7 @@
         <div>
           <h5 class="mb-1 text-success">Calicata #<%= calicata.id_calicata %></h5>
           <div class="text-muted small">
-            <span><%= new Date(calicata.fecha).toLocaleDateString('es-CL') %></span>
+            <span><%= formatDateForDisplay(calicata.fecha) %></span>
             <span class="mx-2">|</span>
             <span><%= calicata.fundo %></span>
             <span class="mx-2">|</span>

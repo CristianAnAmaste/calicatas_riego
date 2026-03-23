@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth'); // se importan las rutas
 const { ensureAuthenticated } = require('./routes/auth'); // se importa la autenticacion
 const calicataRoutes = require('./routes/calicata'); // calicatas
 const calicatasController = require('./controllers/calicatasController');
+const { formatDateForDisplay, formatDateForInput } = require('./utils/dateUtils');
 
 
 
@@ -34,6 +35,12 @@ app.use(session({
 
 app.use(passport.initialize());
 app.use(passport.session());
+
+app.use((req, res, next) => {
+    res.locals.formatDateForDisplay = formatDateForDisplay;
+    res.locals.formatDateForInput = formatDateForInput;
+    next();
+});
 
 app.use((req, res, next) => {
     console.log('🔍 Sesión actual:', req.session);

@@ -4,6 +4,7 @@ const multer = require('multer');
 const PDFDocument = require('pdfkit');
 const sfrModel = require('../models/sfrModels'); // si lo usas para insertar SFR
 const calicataAlertasService = require('../services/calicataAlertasService');
+const { formatDateForDisplay } = require('../utils/dateUtils');
 
 // Multer (si subes imagen en el formulario)
 const upload = multer({
@@ -63,7 +64,7 @@ function paginateItems(items, page, perPage) {
 }
 
 function formatDate(fecha) {
-  return new Date(fecha).toLocaleDateString('es-CL');
+  return formatDateForDisplay(fecha);
 }
 
 function buildAlertasPdfPages(calicatas) {

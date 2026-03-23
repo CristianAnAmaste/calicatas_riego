@@ -20,7 +20,7 @@
           <div class="row mb-3">
             <div class="col-md-4">
               <label class="form-label">Fecha</label>
-              <input type="text" class="form-control" value="<%= new Date(calicata.fecha).toLocaleDateString('es-CL') %>" readonly>
+              <input type="text" class="form-control" value="<%= formatDateForDisplay(calicata.fecha) %>" readonly>
             </div>
             <div class="col-md-4">
               <label class="form-label">Fundo</label>

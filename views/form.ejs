@@ -367,7 +367,7 @@
 
             document.addEventListener('DOMContentLoaded', () => {
              const hoy = new Date();
-             const hoyStr = hoy.toISOString().split('T')[0]; // Formato YYYY-MM-DD
+             const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
               // Aplicar fecha máxima a ambos campos
               document.getElementById('fecha').setAttribute('max', hoyStr);

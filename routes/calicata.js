@@ -8,6 +8,7 @@ const calicatasController = require('../controllers/calicatasController'); // Im
 const { ensureAuthenticated, ensureAdmin} = require('./auth');
 const { sql, poolPromise } = require('../db');
 const multer = require('multer');
+const { formatDateForDisplay, formatDateForInput } = require('../utils/dateUtils');
 
 
 
@@ -256,7 +257,7 @@ router.get('/datos/:id_calicata', ensureAuthenticated, async (req, res) => {
         }
 
         // 🔹 Formatear la fecha correctamente
-        const fechaFormateada = new Date(calicata.fecha).toISOString().split('T')[0];
+        const fechaFormateada = formatDateForInput(calicata.fecha);
 
         // 🔹 Obtener los lados y profundidades de la BD
         const lados = await calicatasModel.getLados();
@@ -377,11 +378,7 @@ router.get('/downloadPDF/:idCalicata', async (req, res) => {
 
     //poner las fechas dd-mm-yyyy
 function formatearFecha(fecha) {
-    const d = new Date(fecha);
-    const dia = String(d.getDate()).padStart(2, '0');
-    const mes = String(d.getMonth() + 1).padStart(2, '0');
-    const anio = d.getFullYear();
-    return `${dia}-${mes}-${anio}`;
+    return formatDateForDisplay(fecha);
 }
 
     try {
@@ -696,7 +693,7 @@ router.get('/getReporteGeneral', ensureAuthenticated, async (req, res) => {
 
         const formattedResults = result.recordset.map(row => ({
             ...row,
-            fecha: row.fecha ? row.fecha.toISOString().split('T')[0] : null,
+            fecha: row.fecha ? formatDateForInput(row.fecha) : null,
             datos: row.datos ? JSON.parse(row.datos) : []
         }));
 

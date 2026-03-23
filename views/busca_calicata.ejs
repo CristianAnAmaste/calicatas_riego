@@ -30,7 +30,7 @@
         <div class="row">
           <div class="col-md-6">
             <p><strong>ID:</strong> <%= calicata.id_calicata %></p>
-            <p><strong>Fecha:</strong> <%= new Date(calicata.fecha).toLocaleDateString('es-CL') %></p>
+            <p><strong>Fecha:</strong> <%= formatDateForDisplay(calicata.fecha) %></p>
             <p><strong>Fundo:</strong> <%= calicata.fundo %></p>
             <p><strong>Campo:</strong> <%= calicata.campo %></p>
           </div>
