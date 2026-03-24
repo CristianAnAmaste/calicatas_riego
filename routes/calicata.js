@@ -539,12 +539,12 @@ router.get('/reporteGeneral', ensureAuthenticated, async (req, res) => {
     const fundos = result.recordset;
     const logoBase64 = await calicatasModel.getLogoBase64(); 
     // Renderizar la vista pasando la lista de fundos
-    res.render('reporte_general', { fundos, logoBase64 });
+    res.render('reporte_general', { fundos, logoBase64, cuarteles: [] });
 });
 
 router.get('/getOpcionesReporteGeneral', ensureAuthenticated, async (req, res) => {
     try {
-        const { gen_fundo, gen_campo, id_variedad } = req.query;
+        const { gen_fundo, gen_campo, id_variedad, gen_cuartel } = req.query;
         const pool = await poolPromise;
 
         const buildWhere = (exclude) => {
@@ -553,6 +553,7 @@ router.get('/getOpcionesReporteGeneral', ensureAuthenticated, async (req, res) =
             if (exclude !== 'gen_fundo' && gen_fundo) conditions.push('c.gen_fundo = @gen_fundo');
             if (exclude !== 'gen_campo' && gen_campo) conditions.push('c.gen_campo = @gen_campo');
             if (exclude !== 'id_variedad' && id_variedad) conditions.push('c.id_variedad = @id_variedad');
+            if (exclude !== 'gen_cuartel' && gen_cuartel) conditions.push('c.gen_cuartel = @gen_cuartel');
 
             return conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
         };
@@ -560,24 +561,34 @@ router.get('/getOpcionesReporteGeneral', ensureAuthenticated, async (req, res) =
         const fundosRequest = pool.request();
         const camposRequest = pool.request();
         const variedadesRequest = pool.request();
+        const cuartelesRequest = pool.request();
 
         if (gen_fundo) {
             fundosRequest.input('gen_fundo', sql.Int, gen_fundo);
             camposRequest.input('gen_fundo', sql.Int, gen_fundo);
             variedadesRequest.input('gen_fundo', sql.Int, gen_fundo);
+            cuartelesRequest.input('gen_fundo', sql.Int, gen_fundo);
         }
         if (gen_campo) {
             fundosRequest.input('gen_campo', sql.Int, gen_campo);
             camposRequest.input('gen_campo', sql.Int, gen_campo);
             variedadesRequest.input('gen_campo', sql.Int, gen_campo);
+            cuartelesRequest.input('gen_campo', sql.Int, gen_campo);
         }
         if (id_variedad) {
             fundosRequest.input('id_variedad', sql.Int, id_variedad);
             camposRequest.input('id_variedad', sql.Int, id_variedad);
             variedadesRequest.input('id_variedad', sql.Int, id_variedad);
+            cuartelesRequest.input('id_variedad', sql.Int, id_variedad);
+        }
+        if (gen_cuartel) {
+            fundosRequest.input('gen_cuartel', sql.Int, gen_cuartel);
+            camposRequest.input('gen_cuartel', sql.Int, gen_cuartel);
+            variedadesRequest.input('gen_cuartel', sql.Int, gen_cuartel);
+            cuartelesRequest.input('gen_cuartel', sql.Int, gen_cuartel);
         }
 
-        const [fundos, campos, variedades] = await Promise.all([
+        const [fundos, campos, variedades, cuarteles] = await Promise.all([
             fundosRequest.query(`
                 SELECT DISTINCT
                     gf.gen_fundo AS id_fundo,
@@ -604,13 +615,23 @@ router.get('/getOpcionesReporteGeneral', ensureAuthenticated, async (req, res) =
                 JOIN GEN_VARIEDAD gv ON gv.gen_variedad = c.id_variedad
                 ${buildWhere('id_variedad')}
                 ORDER BY gv.Nombre
+            `),
+            cuartelesRequest.query(`
+                SELECT DISTINCT
+                    gq.gen_cuartel AS id_cuartel,
+                    gq.CODIGO AS codigo_cuartel
+                FROM Calicatas_Nueva c
+                JOIN GEN_CUARTEL gq ON gq.gen_cuartel = c.gen_cuartel
+                ${buildWhere('gen_cuartel')}
+                ORDER BY gq.CODIGO
             `)
         ]);
 
         res.json({
             fundos: fundos.recordset,
             campos: campos.recordset,
-            variedades: variedades.recordset
+            variedades: variedades.recordset,
+            cuarteles: cuarteles.recordset
         });
     } catch (error) {
         console.error('Error obteniendo opciones del reporte general:', error);
@@ -621,17 +642,18 @@ router.get('/getOpcionesReporteGeneral', ensureAuthenticated, async (req, res) =
 // Ruta 2: API para obtener datos del reporte general (JSON)
 router.get('/getReporteGeneral', ensureAuthenticated, async (req, res) => {
     try {
-        const { gen_fundo, gen_campo, id_variedad, fecha_inicio, fecha_fin, tipo_dato, pagina = 1, limite = 25 } = req.query;
+        const { gen_fundo, gen_campo, id_variedad, gen_cuartel, fecha_inicio, fecha_fin, tipo_dato, pagina = 1, limite = 25 } = req.query;
 
-        if (!gen_fundo && !gen_campo && !id_variedad) {
-            return res.status(400).json({ error: "Debe proporcionar al menos un filtro: Fundo, Campo o Variedad." });
+        if (!gen_fundo && !gen_campo && !id_variedad && !gen_cuartel) {
+            return res.status(400).json({ error: "Debe proporcionar al menos un filtro: Fundo, Campo, Variedad o Cuartel." });
         }
 
         const pool = await poolPromise;
         const request = pool.request()
     .input('gen_fundo', sql.Int, gen_fundo || null)
     .input('gen_campo', sql.Int, gen_campo || null)
-    .input('id_variedad', sql.Int, id_variedad || null); 
+    .input('id_variedad', sql.Int, id_variedad || null)
+    .input('gen_cuartel', sql.Int, gen_cuartel || null); 
 
         let query = `
             WITH CalicatasFiltradas AS (
@@ -643,6 +665,7 @@ router.get('/getReporteGeneral', ensureAuthenticated, async (req, res) => {
                 WHERE (@gen_fundo IS NULL OR gen_fundo = @gen_fundo)
                 AND (@gen_campo IS NULL OR gen_campo = @gen_campo)
                 AND (@id_variedad IS NULL OR id_variedad = @id_variedad)
+                AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)
                 
         `;
 
@@ -701,7 +724,8 @@ router.get('/getReporteGeneral', ensureAuthenticated, async (req, res) => {
         const totalRequest = pool.request()
             .input('gen_fundo', sql.Int, gen_fundo)
             .input('gen_campo', sql.Int, gen_campo || null)
-            .input('id_variedad', sql.Int, id_variedad || null);
+            .input('id_variedad', sql.Int, id_variedad || null)
+            .input('gen_cuartel', sql.Int, gen_cuartel || null);
 
         let totalQuery = `
             SELECT COUNT(*) AS total
@@ -709,6 +733,7 @@ router.get('/getReporteGeneral', ensureAuthenticated, async (req, res) => {
             WHERE (@gen_fundo IS NULL OR gen_fundo = @gen_fundo)
               AND (@gen_campo IS NULL OR gen_campo = @gen_campo)
               AND (@id_variedad IS NULL OR id_variedad = @id_variedad)
+              AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)
         `;
 
         if (fecha_inicio) {

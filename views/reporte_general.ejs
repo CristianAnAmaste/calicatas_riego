@@ -30,7 +30,7 @@
       <!-- Formulario -->
       <form id="filtroReporte" class="mb-4">
         <div class="row g-3">
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label for="gen_fundo" class="form-label text-success">Fundo:</label>
             <select id="gen_fundo" name="gen_fundo" class="form-select">
               <option value="">Seleccione un Fundo</option>
@@ -40,17 +40,24 @@
             </select>
           </div>
   
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label for="gen_campo" class="form-label text-success">Campo:</label>
             <select id="gen_campo" name="gen_campo" class="form-select" disabled>
               <option value="">Seleccione un Campo</option>
             </select>
           </div>
 
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label for="id_variedad" class="form-label text-success">Variedad:</label>
             <select id="id_variedad" name="id_variedad" class="form-select" disabled>
               <option value="">Seleccione una Variedad</option>
+            </select>
+          </div>
+
+          <div class="col-md-3">
+            <label for="gen_cuartel" class="form-label text-success">Cuartel:</label>
+            <select id="gen_cuartel" name="gen_cuartel" class="form-select" disabled>
+              <option value="">Seleccione un Cuartel</option>
             </select>
           </div>
   
@@ -112,7 +119,7 @@
           </thead>
           <tbody id="tablaBody">
             <tr>
-              <td colspan="10" class="text-center text-muted">Seleccione filtros y genere el reporte.</td>
+              <td colspan="13" class="text-center text-muted">Seleccione filtros y genere el reporte.</td>
             </tr>
           </tbody>
         </table>
@@ -128,6 +135,7 @@
                 const fundoSelect = document.getElementById('gen_fundo');
                 const campoSelect = document.getElementById('gen_campo');
                 const variedadSelect = document.getElementById('id_variedad');
+                const cuartelSelect = document.getElementById('gen_cuartel');
                 const tipoDatoChecks = document.querySelectorAll('.tipo-dato'); // checkboxes
                 const exportarPDF = document.getElementById('exportarPDF');
                 const fechaInicio = document.getElementById('fecha_inicio');
@@ -168,7 +176,7 @@
                     }
                     select.appendChild(option);
                     });
-                    select.disabled = false;
+                    select.disabled = items.length === 0;
                 }
 
                 async function actualizarOpciones(reintento = false) {
@@ -179,19 +187,22 @@
                     const params = new URLSearchParams({
                     gen_fundo: fundoSelect.value,
                     gen_campo: campoSelect.value,
-                    id_variedad: variedadSelect.value
+                    id_variedad: variedadSelect.value,
+                    gen_cuartel: cuartelSelect.value
                     });
 
                     const selectedFundo = fundoSelect.value;
                     const selectedCampo = campoSelect.value;
                     const selectedVariedad = variedadSelect.value;
+                    const selectedCuartel = cuartelSelect.value;
 
                     const response = await fetch(`/calicatas/getOpcionesReporteGeneral?${params.toString()}`);
-                    const { fundos, campos, variedades } = await response.json();
+                    const { fundos, campos, variedades, cuarteles } = await response.json();
 
                     llenarSelect(fundoSelect, fundos || [], 'id_fundo', 'nombre_fundo', 'Seleccione un Fundo', selectedFundo);
                     llenarSelect(campoSelect, campos || [], 'id_campo', 'nombre_campo', 'Seleccione un Campo', selectedCampo);
                     llenarSelect(variedadSelect, variedades || [], 'id_variedad', 'nombre_variedad', 'Seleccione una Variedad', selectedVariedad);
+                    llenarSelect(cuartelSelect, cuarteles || [], 'id_cuartel', 'codigo_cuartel', 'Seleccione un Cuartel', selectedCuartel);
 
                     let huboLimpieza = false;
 
@@ -205,6 +216,10 @@
                     }
                     if (selectedVariedad && !Array.from(variedadSelect.options).some(opt => opt.value === String(selectedVariedad))) {
                     variedadSelect.value = '';
+                    huboLimpieza = true;
+                    }
+                    if (selectedCuartel && !Array.from(cuartelSelect.options).some(opt => opt.value === String(selectedCuartel))) {
+                    cuartelSelect.value = '';
                     huboLimpieza = true;
                     }
 
@@ -261,6 +276,7 @@
                 fundoSelect.addEventListener('change', actualizarOpciones);
                 campoSelect.addEventListener('change', actualizarOpciones);
                 variedadSelect.addEventListener('change', actualizarOpciones);
+                cuartelSelect.addEventListener('change', resetReporte);
                 fechaInicio.addEventListener('change', resetReporte);
                 fechaFin.addEventListener('change', resetReporte);
 
@@ -270,20 +286,21 @@
                     const idFundo = fundoSelect.value;
                     const idCampo = campoSelect.value;
                     const idVariedad = variedadSelect.value;
+                    const idCuartel = cuartelSelect.value;
                     const tiposSel = getTiposSeleccionados();
                     const tipoQuery = tiposToQueryParam(tiposSel);
                     const fechaIni = fechaInicio.value;
                     const fechaFinVal = fechaFin.value;
 
-                    if (!idFundo && !idCampo && !idVariedad) {
-                    alert("Debe seleccionar al menos un filtro: Fundo, Campo o Variedad.");
+                    if (!idFundo && !idCampo && !idVariedad && !idCuartel) {
+                    alert("Debe seleccionar al menos un filtro: Fundo, Campo, Variedad o Cuartel.");
                     return;
                     }
 
                     columnaDato.textContent = tiposToHeaderLabel(tiposSel);
 
                     const url = `/calicatas/getReporteGeneral?` +
-                    `gen_fundo=${idFundo}&gen_campo=${idCampo}&id_variedad=${idVariedad}&` +
+                    `gen_fundo=${idFundo}&gen_campo=${idCampo}&id_variedad=${idVariedad}&gen_cuartel=${idCuartel}&` +
                     `fecha_inicio=${fechaIni}&fecha_fin=${fechaFinVal}&` +
                     `tipo_dato=${encodeURIComponent(tipoQuery)}&pagina=${pagina}&limite=${limite}`;
 
