@@ -5,6 +5,11 @@ const PDFDocument = require('pdfkit');
 const sfrModel = require('../models/sfrModels'); // si lo usas para insertar SFR
 const calicataAlertasService = require('../services/calicataAlertasService');
 const { formatDateForDisplay } = require('../utils/dateUtils');
+const {
+  normalizeTreatments,
+  validateTreatments,
+  buildTreatmentPersistencePayload,
+} = require('../utils/tratamientosUtils');
 
 // Multer (si subes imagen en el formulario)
 const upload = multer({
@@ -17,6 +22,14 @@ const PDF_PAGE_MARGIN = 24;
 const PDF_COLUMN_GAP = 16;
 const PDF_ROW_GAP = 14;
 const PDF_CARD_PADDING = 10;
+const PDF_ALERTA_DETALLE_MARGIN = 38;
+const PDF_DETAIL_SECTION_GAP = 10;
+const ENABLE_TREATMENTS = false;
+const TREATMENT_TYPE_OPTIONS = [
+  { value: 'desplazador_sales', label: 'Desplazador de sales' },
+  { value: 'detergente', label: 'Detergente' },
+  { value: 'otro', label: 'Otro' },
+];
 
 function getPanelAlertasFilters(source = {}) {
   return {
@@ -25,6 +38,7 @@ function getPanelAlertasFilters(source = {}) {
     variedad: source.variedad || '',
     fecha_inicio: source.fecha_inicio || '',
     fecha_fin: source.fecha_fin || '',
+    tipo_alerta: calicataAlertasService.normalizeAlertType(source.tipo_alerta || ''),
   };
 }
 
@@ -40,7 +54,84 @@ function chunkArray(items, size) {
 
 async function getPanelAlertasResult(filters) {
   const rawRows = await calicatasModel.getPanelAlertasData(filters);
-  return calicataAlertasService.buildAlertPanel(rawRows);
+  return calicataAlertasService.buildAlertPanel(rawRows, {
+    tipoAlerta: filters.tipo_alerta,
+  });
+}
+
+function mapCalicataToAlertRows(calicata, datos = []) {
+  const baseRow = {
+    id_calicata: calicata.id_calicata,
+    fecha: calicata.fecha,
+    nombre_fundo: calicata.fundo,
+    nombre_campo: calicata.campo,
+    nombre_variedad: calicata.variedad,
+    codigo_cuartel: calicata.cuartel,
+    ph_agua: calicata.ph,
+    conductividad_agua: calicata.conductividad_agua,
+    nota_sistema_radicular: calicata.nota_sistema_radicular,
+  };
+
+  if (!datos.length) {
+    return [{
+      ...baseRow,
+      id_dato: null,
+      conductividad_electrica: null,
+      rango_profundidad: null,
+      nombre_lado: null,
+    }];
+  }
+
+  return datos.map((dato) => ({
+    ...baseRow,
+    id_dato: dato.id_dato,
+    conductividad_electrica: dato.conductividad_electrica,
+    rango_profundidad: dato.rango_profundidad,
+    nombre_lado: dato.nombre_lado,
+  }));
+}
+
+async function getPanelAlertaById(idCalicata) {
+  const [calicata, datos] = await Promise.all([
+    calicatasModel.getCalicataById(idCalicata),
+    calicatasModel.getDatosCalicataById(idCalicata),
+  ]);
+
+  if (!calicata) {
+    return null;
+  }
+
+  const alertas = calicataAlertasService.buildAlertPanel(
+    mapCalicataToAlertRows(calicata, datos)
+  );
+
+  return alertas.find((alerta) => alerta.id_calicata === Number(idCalicata)) || null;
+}
+
+async function enrichAlertasWithComparison(alertas = []) {
+  return Promise.all(
+    alertas.map(async (calicata) => {
+      const anterior = await calicatasModel.getPreviousCalicataByContext(calicata.id_calicata);
+
+      if (!anterior) {
+        return {
+          ...calicata,
+          comparacionAnterior: null,
+        };
+      }
+
+      const datosAnteriores = await calicatasModel.getDatosCalicataById(anterior.id_calicata);
+
+      return {
+        ...calicata,
+        comparacionAnterior: calicataAlertasService.buildClosestPreviousComparison(
+          calicata,
+          anterior,
+          datosAnteriores
+        ),
+      };
+    })
+  );
 }
 
 function paginateItems(items, page, perPage) {
@@ -65,6 +156,24 @@ function paginateItems(items, page, perPage) {
 
 function formatDate(fecha) {
   return formatDateForDisplay(fecha);
+}
+
+function formatAlertaDepthLabel(profundidad) {
+  const labels = {
+    '020': '00-20',
+    '2040': '20-40',
+    '4060': '40-60',
+    '6080': '60-80',
+  };
+
+  return labels[profundidad] || profundidad;
+}
+
+function sanitizeFilePart(value) {
+  return String(value)
+    .replace(/[^\w-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
 }
 
 function buildAlertasPdfPages(calicatas) {
@@ -334,6 +443,358 @@ function drawPdfPage(doc, { showTitle, items, pageNumber, totalPages, totalItems
   drawPdfFooter(doc, pageNumber, totalPages);
 }
 
+function ensureDetailPdfSpace(doc, minHeight) {
+  const limitY = doc.page.height - doc.page.margins.bottom;
+
+  if (doc.y + minHeight <= limitY) {
+    return;
+  }
+
+  doc.addPage();
+}
+
+function renderCompactKeyValueGrid(doc, rows = [], options = {}) {
+  const columns = options.columns || 2;
+  const labelWidth = options.labelWidth || 72;
+  const rowHeight = options.rowHeight || 15;
+  const columnGap = options.columnGap || 16;
+  const availableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const columnWidth = (availableWidth - (columnGap * (columns - 1))) / columns;
+  const totalHeight = Math.ceil(rows.length / columns) * rowHeight;
+
+  ensureDetailPdfSpace(doc, totalHeight + 2);
+
+  const startX = doc.page.margins.left;
+  const startY = doc.y;
+
+  rows.forEach((row, index) => {
+    const columnIndex = index % columns;
+    const rowIndex = Math.floor(index / columns);
+    const x = startX + (columnIndex * (columnWidth + columnGap));
+    const y = startY + (rowIndex * rowHeight);
+
+    doc
+      .fillColor('#5d6c63')
+      .font('Helvetica-Bold')
+      .fontSize(8.4)
+      .text(`${row.label}:`, x, y, {
+        width: labelWidth,
+        lineBreak: false,
+      });
+
+    doc
+      .fillColor('#202020')
+      .font('Helvetica')
+      .fontSize(8.7)
+      .text(String(row.value ?? '-'), x + labelWidth, y, {
+        width: columnWidth - labelWidth,
+      });
+  });
+
+  doc.y = startY + totalHeight + 2;
+}
+
+function renderSummaryRow(doc, leftItem, rightItem, options = {}) {
+  const availableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const columnGap = options.columnGap || 16;
+  const rowHeight = options.rowHeight || 15;
+  const labelWidth = options.labelWidth || 86;
+  const columnWidth = (availableWidth - columnGap) / 2;
+  const startX = doc.page.margins.left;
+  const startY = doc.y;
+
+  ensureDetailPdfSpace(doc, rowHeight + 2);
+
+  [leftItem, rightItem].forEach((item, index) => {
+    if (!item) {
+      return;
+    }
+
+    const itemLabelWidth = item.labelWidth || labelWidth;
+    const x = startX + (index * (columnWidth + columnGap));
+
+    doc
+      .fillColor('#5d6c63')
+      .font('Helvetica-Bold')
+      .fontSize(8.4)
+      .text(`${item.label}:`, x, startY, {
+        width: itemLabelWidth,
+        lineBreak: false,
+      });
+
+    doc
+      .fillColor('#202020')
+      .font('Helvetica')
+      .fontSize(8.7)
+      .text(String(item.value ?? '-'), x + itemLabelWidth, startY, {
+        width: columnWidth - itemLabelWidth,
+      });
+  });
+
+  doc.y = startY + rowHeight;
+}
+
+function drawCompactSectionTitle(doc, title, subtitle = '') {
+  const estimatedHeight = subtitle ? 30 : 18;
+  ensureDetailPdfSpace(doc, estimatedHeight);
+
+  doc
+    .fillColor('#1f4d32')
+    .font('Helvetica-Bold')
+    .fontSize(11.5)
+    .text(title, doc.page.margins.left, doc.y, {
+      width: doc.page.width - (doc.page.margins.left * 2),
+    });
+
+  if (subtitle) {
+    doc
+      .moveDown(0.15)
+      .fillColor('#6b776f')
+      .font('Helvetica')
+      .fontSize(8.5)
+      .text(subtitle, {
+        width: doc.page.width - (doc.page.margins.left * 2),
+      });
+  }
+
+  doc.moveDown(0.35);
+}
+
+function estimateCompactTableHeight({ rowCount, rowHeight = 16, includeTitle = false }) {
+  const titleHeight = includeTitle ? 16 : 0;
+  const headerHeight = rowHeight;
+  return titleHeight + headerHeight + (rowCount * rowHeight) + 6;
+}
+
+function drawCompactTable(doc, config) {
+  const {
+    title,
+    headers,
+    rows,
+    columnWidths,
+    rowHeight = 16,
+  } = config;
+
+  const startX = doc.page.margins.left;
+  const availableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const normalizedWidths = columnWidths || headers.map(() => availableWidth / headers.length);
+
+  ensureDetailPdfSpace(doc, estimateCompactTableHeight({
+    rowCount: rows.length,
+    rowHeight,
+    includeTitle: Boolean(title),
+  }));
+
+  if (title) {
+    doc
+      .fillColor('#4f5d55')
+      .font('Helvetica-Bold')
+      .fontSize(8.8)
+      .text(title, startX, doc.y, {
+        width: availableWidth,
+      });
+
+    doc.moveDown(0.2);
+  }
+
+  let rowY = doc.y;
+  let currentX = startX;
+
+  headers.forEach((header, index) => {
+    doc
+      .lineWidth(0.3)
+      .fillColor('#eaf4ed')
+      .rect(currentX, rowY, normalizedWidths[index], rowHeight)
+      .fillAndStroke('#eaf4ed', '#c7ddd0');
+
+    doc
+      .fillColor('#1f4d32')
+      .font('Helvetica-Bold')
+      .fontSize(8.2)
+      .text(header, currentX, rowY + 4.5, {
+        width: normalizedWidths[index],
+        align: 'center',
+      });
+
+    currentX += normalizedWidths[index];
+  });
+
+  rowY += rowHeight;
+
+  rows.forEach((row) => {
+    currentX = startX;
+
+    row.forEach((cell, index) => {
+      const backgroundColor = cell.backgroundColor || '#ffffff';
+      const textColor = cell.textColor || '#303030';
+
+      doc
+        .lineWidth(0.25)
+        .fillColor(backgroundColor)
+        .rect(currentX, rowY, normalizedWidths[index], rowHeight)
+        .fillAndStroke(backgroundColor, '#d8d8d8');
+
+      doc
+        .fillColor(textColor)
+        .font(cell.bold ? 'Helvetica-Bold' : 'Helvetica')
+        .fontSize(8.5)
+        .text(String(cell.text ?? '-'), currentX + 3, rowY + 4.5, {
+          width: normalizedWidths[index] - 6,
+          align: cell.align || 'center',
+        });
+
+      currentX += normalizedWidths[index];
+    });
+
+    rowY += rowHeight;
+  });
+
+  doc.y = rowY + 5;
+}
+
+function renderResumenActual(doc, calicata) {
+  drawCompactSectionTitle(doc, 'Resumen de la calicata actual');
+  renderSummaryRow(
+    doc,
+    { label: 'ID actual', value: calicata.id_calicata },
+    { label: 'Fecha actual', value: formatDate(calicata.fecha) }
+  );
+  renderSummaryRow(
+    doc,
+    { label: 'Fundo', value: calicata.fundo },
+    { label: 'Campo', value: calicata.campo }
+  );
+  renderSummaryRow(
+    doc,
+    { label: 'Variedad', value: calicata.variedad },
+    { label: 'Cuartel', value: calicata.cuartel }
+  );
+  renderSummaryRow(
+    doc,
+    { label: 'pH agua', value: calicata.phAguaTexto },
+    { label: 'C.E. agua', value: calicata.conductividadAguaTexto }
+  );
+  renderSummaryRow(
+    doc,
+    { label: 'Pts. comprometidos', value: calicata.puntosComprometidos, labelWidth: 102 },
+    { label: 'Nota radicular', value: calicata.notaRadicularTexto, labelWidth: 92 }
+  );
+}
+
+function renderCabeceraComparativa(doc, comparacionAnterior) {
+  drawCompactSectionTitle(doc, 'Cabecera comparativa');
+  renderCompactKeyValueGrid(doc, [
+    { label: 'ID actual', value: comparacionAnterior.header.actual.id },
+    { label: 'Fecha actual', value: formatDate(comparacionAnterior.header.actual.fecha) },
+    { label: 'ID anterior', value: comparacionAnterior.header.anterior.id },
+    { label: 'Fecha anterior', value: formatDate(comparacionAnterior.header.anterior.fecha) },
+  ], {
+    columns: 2,
+    labelWidth: 86,
+    rowHeight: 15,
+  });
+}
+
+function renderTablaAgua(doc, comparacionAnterior) {
+  drawCompactSectionTitle(doc, 'Comparacion de agua de riego');
+  drawCompactTable(doc, {
+    headers: ['Parametro', 'Actual', 'Anterior', 'Diferencia'],
+    columnWidths: [140, 120, 120, 120],
+    rowHeight: 16,
+    rows: [
+      [
+        { text: 'pH', bold: true, align: 'left' },
+        { text: comparacionAnterior.agua.ph.actualTexto },
+        { text: comparacionAnterior.agua.ph.anteriorTexto },
+        { text: comparacionAnterior.agua.ph.diferenciaTexto },
+      ],
+      [
+        { text: 'C.E. agua', bold: true, align: 'left' },
+        { text: comparacionAnterior.agua.conductividad.actualTexto },
+        { text: comparacionAnterior.agua.conductividad.anteriorTexto },
+        { text: comparacionAnterior.agua.conductividad.diferenciaTexto },
+      ],
+    ],
+  });
+}
+
+function renderTablaPuntoAPuntoCompacta(doc, comparacionAnterior) {
+  drawCompactSectionTitle(
+    doc,
+    'Comparacion punto a punto',
+    'Tabla consolidada de profundidades 00-20, 20-40, 40-60 y 60-80.'
+  );
+
+  drawCompactTable(doc, {
+    headers: ['Profundidad', 'Lado', 'Actual', 'Anterior', 'Diferencia', 'Estado'],
+    columnWidths: [90, 56, 78, 78, 90, 110],
+    rowHeight: 16,
+    rows: comparacionAnterior.puntos.map((punto) => [
+      { text: formatAlertaDepthLabel(punto.profundidad), bold: true },
+      { text: punto.lado, bold: true },
+      { text: punto.actualTexto },
+      { text: punto.anteriorTexto },
+      { text: punto.diferenciaTexto },
+      {
+        text: punto.estadoTexto,
+        bold: true,
+        backgroundColor: punto.estadoBadgeClass === 'text-bg-danger'
+          ? '#fdf0f0'
+          : punto.estadoBadgeClass === 'text-bg-success'
+            ? '#edf7ee'
+            : '#f4f4f4',
+        textColor: punto.estadoBadgeClass === 'text-bg-danger'
+          ? '#a92a24'
+          : punto.estadoBadgeClass === 'text-bg-success'
+            ? '#22653a'
+            : '#4b4b4b',
+      },
+    ]),
+  });
+}
+
+function drawPanelAlertaComparisonPdf(doc, calicata) {
+  const alertLabels = [];
+  if (calicata.alertaConductividad) alertLabels.push('Conductividad');
+  if (calicata.alertaNotaRadicular) alertLabels.push('Nota radicular');
+
+  doc
+    .fillColor('#198754')
+    .font('Helvetica-Bold')
+    .fontSize(18.5)
+    .text(`Alerta de calicata #${calicata.id_calicata}`, {
+      align: 'center',
+    });
+
+  doc
+    .moveDown(0.12)
+    .fillColor('#666666')
+    .font('Helvetica')
+    .fontSize(8.8)
+    .text(
+      `Panel de alertas · ${formatDate(calicata.fecha)}${alertLabels.length ? ` · ${alertLabels.join(' + ')}` : ''}`,
+      { align: 'center' }
+    );
+
+  doc.moveDown(0.7);
+
+  renderResumenActual(doc, calicata);
+
+  if (!calicata.comparacionAnterior) {
+    drawCompactSectionTitle(
+      doc,
+      'Comparacion con calicata anterior',
+      'No existe una calicata anterior comparable para este fundo, campo, variedad y cuartel.'
+    );
+    return;
+  }
+
+  doc.y += PDF_DETAIL_SECTION_GAP;
+  renderCabeceraComparativa(doc, calicata.comparacionAnterior);
+  renderTablaAgua(doc, calicata.comparacionAnterior);
+  renderTablaPuntoAPuntoCompacta(doc, calicata.comparacionAnterior);
+}
+
 // =============================
 // VISTA: Formulario de Calicatas
 // =============================
@@ -361,6 +822,8 @@ async function showForm(req, res) {
       estadoFenologico,
       metodos,
       tiposuelo,
+      treatmentsFeatureEnabled: ENABLE_TREATMENTS,
+      treatmentTypeOptions: TREATMENT_TYPE_OPTIONS,
       campos: [],
       variedades: [],
       cuarteles: []
@@ -464,6 +927,12 @@ async function getMetodos(req, res) {
 async function insertCalicata(req, res) {
   try {
     console.log('📩 Datos del formulario recibidos:', req.body);
+    const tratamientos = ENABLE_TREATMENTS ? normalizeTreatments(req.body) : [];
+    const treatmentValidationErrors = ENABLE_TREATMENTS ? validateTreatments(tratamientos) : [];
+
+    if (ENABLE_TREATMENTS && treatmentValidationErrors.length > 0) {
+      return res.status(400).send(treatmentValidationErrors.join(' '));
+    }
 
     const {
       fecha,
@@ -551,6 +1020,16 @@ async function insertCalicata(req, res) {
     const id_calicata = result.recordset[0].id_calicata;
     console.log(`✅ Calicata insertada con éxito: ID ${id_calicata}`);
 
+    // Punto de extensión para la futura trazabilidad formal de tratamientos.
+    // Aquí se podrá persistir este payload en seguimiento_salinidad,
+    // tratamiento_calicata y/o calicata_relacion sin volver a interpretar req.body.
+    const tratamientosPendientes = ENABLE_TREATMENTS
+      ? buildTreatmentPersistencePayload(id_calicata, tratamientos)
+      : [];
+    if (ENABLE_TREATMENTS && tratamientosPendientes.length > 0) {
+      console.log(`Tratamientos preparados para futura persistencia: ${tratamientosPendientes.length}`);
+    }
+
     // Guardado opcional en tabla SFR
     if (sfrSi) {
       try {
@@ -626,7 +1105,7 @@ async function showPanelAlertas(req, res) {
     if (buscar) {
       const allAlertas = await getPanelAlertasResult(filters);
       pagination = paginateItems(allAlertas, page, ALERTAS_PER_PAGE);
-      alertas = pagination.items;
+      alertas = await enrichAlertasWithComparison(pagination.items);
     }
 
     res.render('panel_alertas', {
@@ -703,6 +1182,42 @@ async function exportPanelAlertasPdf(req, res) {
   } catch (err) {
     console.error('Error exportando PDF del panel de alertas:', err);
     res.status(500).send('Error exportando PDF del panel de alertas');
+  }
+}
+
+async function exportPanelAlertaComparacionPdf(req, res) {
+  try {
+    const idCalicata = parseInt(req.params.id_calicata, 10);
+
+    if (!Number.isInteger(idCalicata) || idCalicata <= 0) {
+      return res.status(400).send('ID de calicata invalido.');
+    }
+
+    const alerta = await getPanelAlertaById(idCalicata);
+
+    if (!alerta) {
+      return res.status(404).send('La calicata indicada no presenta alertas visibles para exportar desde el panel.');
+    }
+
+    const [alertaEnriquecida] = await enrichAlertasWithComparison([alerta]);
+    const doc = new PDFDocument({
+      margin: PDF_ALERTA_DETALLE_MARGIN,
+      size: 'LETTER',
+      layout: 'portrait',
+    });
+
+    const fileName = `panel_alerta_calicata_${sanitizeFilePart(idCalicata)}.pdf`;
+
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Content-Type', 'application/pdf');
+    doc.pipe(res);
+
+    drawPanelAlertaComparisonPdf(doc, alertaEnriquecida);
+
+    doc.end();
+  } catch (err) {
+    console.error('Error exportando PDF comparativo de alerta:', err);
+    res.status(500).send('Error exportando PDF comparativo de alerta.');
   }
 }
 
@@ -801,4 +1316,5 @@ module.exports = {
   showPanelAlertas,
   getPanelAlertasFilterOptions,
   exportPanelAlertasPdf,
+  exportPanelAlertaComparacionPdf,
 };

@@ -14,7 +14,7 @@
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
           <div>
             <h2 class="text-success mb-1">Panel de Alertas de Calicatas</h2>
-            <p class="text-muted mb-0">Se muestran solo alertas de conductividad y nota radicular.</p>
+            <p class="text-muted mb-0">Puedes visualizar alertas de conductividad, nota radicular o ambas.</p>
           </div>
           <div class="d-flex flex-wrap gap-2">
             <a href="/calicatas/reporteGeneral" class="btn btn-outline-success">Ir a Reporte General</a>
@@ -65,6 +65,14 @@
 
           <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4">
+              <label for="tipo_alerta" class="form-label">Tipo de alerta</label>
+              <select id="tipo_alerta" name="tipo_alerta" class="form-select">
+                <option value="" <%= !filters.tipo_alerta ? 'selected' : '' %>>Todas</option>
+                <option value="conductividad" <%= filters.tipo_alerta === 'conductividad' ? 'selected' : '' %>>Conductividad</option>
+                <option value="nota_radicular" <%= filters.tipo_alerta === 'nota_radicular' ? 'selected' : '' %>>Nota radicular</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-4">
               <label for="fecha_inicio" class="form-label">Fecha inicio</label>
               <input type="date" id="fecha_inicio" name="fecha_inicio" class="form-control" value="<%= filters.fecha_inicio %>">
             </div>
@@ -96,6 +104,7 @@
               if (filters.fundo) params.set('fundo', filters.fundo);
               if (filters.campo) params.set('campo', filters.campo);
               if (filters.variedad) params.set('variedad', filters.variedad);
+              if (filters.tipo_alerta) params.set('tipo_alerta', filters.tipo_alerta);
               if (filters.fecha_inicio) params.set('fecha_inicio', filters.fecha_inicio);
               if (filters.fecha_fin) params.set('fecha_fin', filters.fecha_fin);
 
@@ -108,6 +117,7 @@
               if (filters.fundo) params.set('fundo', filters.fundo);
               if (filters.campo) params.set('campo', filters.campo);
               if (filters.variedad) params.set('variedad', filters.variedad);
+              if (filters.tipo_alerta) params.set('tipo_alerta', filters.tipo_alerta);
               if (filters.fecha_inicio) params.set('fecha_inicio', filters.fecha_inicio);
               if (filters.fecha_fin) params.set('fecha_fin', filters.fecha_fin);
 
@@ -132,7 +142,7 @@
             <% } %>
           </div>
 
-          <%- include('partials/panel_alertas_cards', { alertas }) %>
+          <%- include('partials/panel_alertas_cards', { alertas, filters }) %>
 
           <% if (pagination.totalPages > 1) { %>
             <nav aria-label="Paginación del panel de alertas" class="mt-4">
@@ -161,6 +171,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const fundoSelect = document.getElementById('fundo');

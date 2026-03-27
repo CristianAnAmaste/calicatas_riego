@@ -2,7 +2,7 @@
   <div class="card shadow-sm border-0">
     <div class="card-body text-center py-5">
       <h5 class="text-success mb-2">No se encontraron calicatas con alertas visibles</h5>
-      <p class="text-muted mb-0">Ajusta los filtros y presiona <strong>Aplicar filtros</strong>.</p>
+      <p class="text-muted mb-0">Ajusta los filtros, incluido el tipo de alerta, y presiona <strong>Aplicar filtros</strong>.</p>
     </div>
   </div>
 <% } %>
@@ -25,10 +25,10 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2 align-self-start">
-          <% if (calicata.alertaConductividad) { %>
+          <% if (calicata.alertaConductividad && filters.tipo_alerta !== 'nota_radicular') { %>
             <span class="badge rounded-pill text-bg-danger px-3 py-2">Alerta conductividad</span>
           <% } %>
-          <% if (calicata.alertaNotaRadicular) { %>
+          <% if (calicata.alertaNotaRadicular && filters.tipo_alerta !== 'conductividad') { %>
             <span class="badge rounded-pill text-bg-warning px-3 py-2">Alerta nota radicular</span>
           <% } %>
         </div>
@@ -97,8 +97,127 @@
           Umbral de alerta de conductividad: punto >= agua + 0.60
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <a href="/calicatas/ver/<%= calicata.id_calicata %>" class="btn btn-outline-success">Ver detalle</a>
-          <a href="/calicatas/downloadPDF/<%= calicata.id_calicata %>" class="btn btn-outline-secondary">PDF</a>
+          <button
+            class="btn btn-outline-success"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#comparacion-<%= calicata.id_calicata %>"
+            aria-expanded="false"
+            aria-controls="comparacion-<%= calicata.id_calicata %>"
+          >
+            Ver comparacion
+          </button>
+          <a href="/calicatas/panel-alertas/pdf/<%= calicata.id_calicata %>" class="btn btn-outline-secondary">PDF</a>
+        </div>
+      </div>
+
+      <div class="collapse mt-3" id="comparacion-<%= calicata.id_calicata %>">
+        <div class="card border-0 bg-light-subtle">
+          <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+              <div>
+                <h6 class="text-success mb-1">Comparacion con calicata anterior mas proxima</h6>
+                <p class="text-muted small mb-0">Mismo fundo, campo, variedad y cuartel.</p>
+              </div>
+            </div>
+
+            <% if (calicata.comparacionAnterior) { %>
+              <div class="row g-3 mb-3">
+                <div class="col-12 col-lg-6">
+                  <div class="border rounded-3 bg-white p-3 h-100">
+                    <div class="small text-muted text-uppercase fw-semibold mb-2">Cabecera comparativa</div>
+                    <div class="row g-2 small">
+                      <div class="col-md-6">
+                        <div class="fw-semibold text-success">Actual</div>
+                        <div>ID: <strong><%= calicata.comparacionAnterior.header.actual.id %></strong></div>
+                        <div>Fecha: <strong><%= formatDateForDisplay(calicata.comparacionAnterior.header.actual.fecha) %></strong></div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="fw-semibold text-secondary">Anterior</div>
+                        <div>ID: <strong><%= calicata.comparacionAnterior.header.anterior.id %></strong></div>
+                        <div>Fecha: <strong><%= formatDateForDisplay(calicata.comparacionAnterior.header.anterior.fecha) %></strong></div>
+                      </div>
+                      <div class="col-12">
+                        <hr class="my-2">
+                      </div>
+                      <div class="col-sm-6">Fundo: <strong><%= calicata.comparacionAnterior.header.actual.fundo %></strong></div>
+                      <div class="col-sm-6">Campo: <strong><%= calicata.comparacionAnterior.header.actual.campo %></strong></div>
+                      <div class="col-sm-6">Variedad: <strong><%= calicata.comparacionAnterior.header.actual.variedad %></strong></div>
+                      <div class="col-sm-6">Cuartel: <strong><%= calicata.comparacionAnterior.header.actual.cuartel %></strong></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                  <div class="border rounded-3 bg-white p-3 h-100">
+                    <div class="small text-muted text-uppercase fw-semibold mb-2">Agua de riego</div>
+                    <div class="table-responsive">
+                      <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-success text-center">
+                          <tr>
+                            <th>Parametro</th>
+                            <th>Actual</th>
+                            <th>Anterior</th>
+                            <th>Diferencia</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td class="fw-semibold">pH</td>
+                            <td class="text-center"><%= calicata.comparacionAnterior.agua.ph.actualTexto %></td>
+                            <td class="text-center"><%= calicata.comparacionAnterior.agua.ph.anteriorTexto %></td>
+                            <td class="text-center"><%= calicata.comparacionAnterior.agua.ph.diferenciaTexto %></td>
+                          </tr>
+                          <tr>
+                            <td class="fw-semibold">C.E. agua</td>
+                            <td class="text-center"><%= calicata.comparacionAnterior.agua.conductividad.actualTexto %></td>
+                            <td class="text-center"><%= calicata.comparacionAnterior.agua.conductividad.anteriorTexto %></td>
+                            <td class="text-center"><%= calicata.comparacionAnterior.agua.conductividad.diferenciaTexto %></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border rounded-3 bg-white p-3">
+                <div class="small text-muted text-uppercase fw-semibold mb-2">Comparacion punto a punto</div>
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-success text-center">
+                      <tr>
+                        <th>Profundidad</th>
+                        <th>Lado</th>
+                        <th>Actual</th>
+                        <th>Anterior</th>
+                        <th>Diferencia</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% calicata.comparacionAnterior.puntos.forEach(punto => { %>
+                        <tr>
+                          <td class="fw-semibold"><%= punto.profundidadLabel %></td>
+                          <td class="text-center"><%= punto.lado %></td>
+                          <td class="text-center"><%= punto.actualTexto %></td>
+                          <td class="text-center"><%= punto.anteriorTexto %></td>
+                          <td class="text-center"><%= punto.diferenciaTexto %></td>
+                          <td class="text-center">
+                            <span class="badge <%= punto.estadoBadgeClass %>"><%= punto.estadoTexto %></span>
+                          </td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            <% } else { %>
+              <div class="border rounded-3 bg-white p-3 text-muted small">
+                No existe una calicata anterior comparable para este fundo, campo, variedad y cuartel.
+              </div>
+            <% } %>
+          </div>
         </div>
       </div>
     </div>

@@ -61,6 +61,48 @@
           <p class="value-text"><%= calicata.observaciones || 'Ninguna' %></p>
         </div>
 
+        <div class="section-divider"></div>
+
+        <div class="mb-3">
+          <p class="label-title">Comparacion con calicata anterior</p>
+          <% if (comparacionAnterior) { %>
+            <div class="row">
+              <div class="col-md-4">
+                <p class="label-title">Calicata anterior</p>
+                <p class="value-text">#<%= comparacionAnterior.anterior.id_calicata %> - <%= formatDateForDisplay(comparacionAnterior.anterior.fecha) %></p>
+              </div>
+              <div class="col-md-4">
+                <p class="label-title">C.E. agua</p>
+                <p class="value-text">
+                  Actual: <%= calicata.conductividad_agua ?? '-' %> |
+                  Anterior: <%= comparacionAnterior.anterior.conductividad_agua ?? '-' %>
+                </p>
+              </div>
+              <div class="col-md-4">
+                <p class="label-title">Delta C.E. agua</p>
+                <p class="value-text"><%= comparacionAnterior.diferencias.conductividadAgua !== null ? comparacionAnterior.diferencias.conductividadAgua.toFixed(2) : '-' %></p>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-4">
+                <p class="label-title">Nota radicular actual</p>
+                <p class="value-text"><%= calicata.nota_sistema_radicular ?? '-' %></p>
+              </div>
+              <div class="col-md-4">
+                <p class="label-title">Nota radicular anterior</p>
+                <p class="value-text"><%= comparacionAnterior.anterior.nota_sistema_radicular ?? '-' %></p>
+              </div>
+              <div class="col-md-4">
+                <p class="label-title">Delta nota radicular</p>
+                <p class="value-text"><%= comparacionAnterior.diferencias.notaRadicular !== null ? comparacionAnterior.diferencias.notaRadicular.toFixed(1) : '-' %></p>
+              </div>
+            </div>
+          <% } else { %>
+            <p class="value-text">No existe una calicata anterior comparable para este fundo, campo, variedad y cuartel.</p>
+          <% } %>
+        </div>
+
         <!-- MATRICES DE DATOS -->
 <h6 class="text-success mt-4">Matrices de Datos</h6>
 

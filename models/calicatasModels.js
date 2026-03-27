@@ -602,6 +602,10 @@ async function getCalicataById(id_calicata) {
           SELECT 
             c.id_calicata AS id_calicata,
             c.fecha,
+            c.gen_fundo,
+            c.gen_campo,
+            c.id_variedad,
+            c.gen_cuartel,
             f.Nombre AS fundo,
             ca.Nombre AS campo,
             v.Nombre AS variedad,
@@ -610,7 +614,8 @@ async function getCalicataById(id_calicata) {
             c.numplanta,
             c.observaciones,
             c.ph,
-            c.conductividad_agua
+            c.conductividad_agua,
+            c.nota_sistema_radicular
           FROM Calicatas_Nueva c
           JOIN GEN_FUNDO f ON c.gen_fundo = f.gen_fundo
           JOIN GEN_CAMPO ca ON c.gen_campo = ca.gen_campo
@@ -622,6 +627,51 @@ async function getCalicataById(id_calicata) {
     return result.recordset[0]; // devuelve solo un objeto
   } catch (err) {
     console.error('❌ Error obteniendo calicata por ID:', err);
+    throw err;
+  }
+}
+
+async function getPreviousCalicataByContext(id_calicata) {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request()
+      .input('id', sql.Int, id_calicata)
+      .query(`
+        WITH Actual AS (
+          SELECT
+            id_calicata,
+            fecha,
+            gen_fundo,
+            gen_campo,
+            id_variedad,
+            gen_cuartel
+          FROM Calicatas_Nueva
+          WHERE id_calicata = @id
+        )
+        SELECT TOP 1
+          prev.id_calicata,
+          prev.fecha,
+          prev.conductividad_agua,
+          prev.nota_sistema_radicular,
+          prev.ph,
+          prev.hilera,
+          prev.numplanta
+        FROM Calicatas_Nueva prev
+        CROSS JOIN Actual actual
+        WHERE prev.gen_fundo = actual.gen_fundo
+          AND prev.gen_campo = actual.gen_campo
+          AND prev.id_variedad = actual.id_variedad
+          AND prev.gen_cuartel = actual.gen_cuartel
+          AND (
+            prev.fecha < actual.fecha
+            OR (prev.fecha = actual.fecha AND prev.id_calicata < actual.id_calicata)
+          )
+        ORDER BY prev.fecha DESC, prev.id_calicata DESC
+      `);
+
+    return result.recordset[0] || null;
+  } catch (err) {
+    console.error('❌ Error obteniendo la calicata anterior comparable:', err);
     throw err;
   }
 }
@@ -697,6 +747,7 @@ async function getPanelAlertasData(filters = {}) {
         gc.Nombre AS nombre_campo,
         gv.Nombre AS nombre_variedad,
         gcu.CODIGO AS codigo_cuartel,
+        c.ph AS ph_agua,
         c.conductividad_agua,
         c.nota_sistema_radicular,
         dc.id_dato,
@@ -834,6 +885,7 @@ module.exports = {
   getLogoBase64,
   insertMultipleDatosCalicata,
   getCalicataById,
+  getPreviousCalicataByContext,
   getDatosCalicataById,
   getPanelAlertasData,
   getPanelAlertasFilterOptions,

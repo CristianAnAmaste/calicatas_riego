@@ -16,6 +16,13 @@ function formatNota(value) {
   return value === null ? '-' : value.toFixed(1);
 }
 
+function formatSignedNumber(value, decimals = 2) {
+  if (value === null) return '-';
+
+  const fixed = value.toFixed(decimals);
+  return value > 0 ? `+${fixed}` : fixed;
+}
+
 function groupRowsByCalicata(rows = []) {
   const grouped = new Map();
 
@@ -28,6 +35,8 @@ function groupRowsByCalicata(rows = []) {
         campo: row.nombre_campo,
         cuartel: row.codigo_cuartel,
         variedad: row.nombre_variedad,
+        phAgua: toNumber(row.ph_agua),
+        phAguaTexto: formatNumber(toNumber(row.ph_agua)),
         conductividadAgua: toNumber(row.conductividad_agua),
         conductividadAguaTexto: formatNumber(toNumber(row.conductividad_agua)),
         notaRadicular: toNumber(row.nota_sistema_radicular),
@@ -115,31 +124,185 @@ function buildAlertSummary(calicata) {
   };
 }
 
-function compareCalicatas(a, b) {
-  if (a.alertaConductividad !== b.alertaConductividad) {
-    return a.alertaConductividad ? -1 : 1;
+function buildComparisonStatus(current, previous, difference) {
+  if (current === null || previous === null) {
+    return {
+      text: 'Sin dato comparable',
+      badgeClass: 'text-bg-secondary',
+    };
   }
 
-  if (a.alertaConductividad && b.alertaConductividad && a.puntosComprometidos !== b.puntosComprometidos) {
-    return b.puntosComprometidos - a.puntosComprometidos;
+  if (difference === 0) {
+    return {
+      text: 'Sin cambio',
+      badgeClass: 'text-bg-secondary',
+    };
   }
 
-  if (a.alertaNotaRadicular !== b.alertaNotaRadicular) {
-    return a.alertaNotaRadicular ? -1 : 1;
+  if (difference > 0) {
+    return {
+      text: 'Aumento',
+      badgeClass: 'text-bg-danger',
+    };
   }
 
-  return new Date(b.fecha) - new Date(a.fecha);
+  return {
+    text: 'Disminuyo',
+    badgeClass: 'text-bg-success',
+  };
 }
 
-function buildAlertPanel(rows = []) {
+function normalizePreviousDetailRows(rows = []) {
+  return rows.map((row) => ({
+    profundidad: row.rango_profundidad,
+    lado: row.nombre_lado,
+    conductividad: toNumber(row.conductividad_electrica),
+  }));
+}
+
+function buildPointComparisonRows(currentDetail = [], previousRows = []) {
+  const previousDetail = normalizePreviousDetailRows(previousRows);
+  const rows = [];
+
+  for (const profundidad of PROFUNDIDADES_ORDEN) {
+    for (const lado of LADOS_ORDEN) {
+      const currentPoint = currentDetail.find((item) => item.profundidad === profundidad && item.lado === lado);
+      const previousPoint = previousDetail.find((item) => item.profundidad === profundidad && item.lado === lado);
+      const currentValue = currentPoint?.conductividad ?? null;
+      const previousValue = previousPoint?.conductividad ?? null;
+      const difference = currentValue !== null && previousValue !== null
+        ? currentValue - previousValue
+        : null;
+      const status = buildComparisonStatus(currentValue, previousValue, difference);
+
+      rows.push({
+        profundidad,
+        profundidadLabel: profundidad.replace(/^(\d{1,2})(\d{2})$/, '$1-$2'),
+        lado,
+        actual: currentValue,
+        actualTexto: formatNumber(currentValue),
+        anterior: previousValue,
+        anteriorTexto: formatNumber(previousValue),
+        diferencia: difference,
+        diferenciaTexto: formatSignedNumber(difference),
+        estadoTexto: status.text,
+        estadoBadgeClass: status.badgeClass,
+      });
+    }
+  }
+
+  return rows;
+}
+
+function buildHeaderComparison(current, previous) {
+  if (!previous) return null;
+
+  return {
+    actual: {
+      id: current.id_calicata,
+      fecha: current.fecha,
+      fundo: current.fundo,
+      campo: current.campo,
+      variedad: current.variedad,
+      cuartel: current.cuartel,
+    },
+    anterior: {
+      id: previous.id_calicata,
+      fecha: previous.fecha,
+      fundo: current.fundo,
+      campo: current.campo,
+      variedad: current.variedad,
+      cuartel: current.cuartel,
+    },
+  };
+}
+
+function buildWaterComparison(current, previous) {
+  if (!previous) return null;
+
+  const deltaPh = current.phAgua !== null && previous.ph !== null
+    ? current.phAgua - toNumber(previous.ph)
+    : null;
+  const deltaConductividad = current.conductividadAgua !== null && previous.conductividad_agua !== null
+    ? current.conductividadAgua - toNumber(previous.conductividad_agua)
+    : null;
+
+  return {
+    ph: {
+      actual: current.phAgua,
+      actualTexto: current.phAguaTexto,
+      anterior: toNumber(previous.ph),
+      anteriorTexto: formatNumber(toNumber(previous.ph)),
+      diferencia: deltaPh,
+      diferenciaTexto: formatSignedNumber(deltaPh),
+    },
+    conductividad: {
+      actual: current.conductividadAgua,
+      actualTexto: current.conductividadAguaTexto,
+      anterior: toNumber(previous.conductividad_agua),
+      anteriorTexto: formatNumber(toNumber(previous.conductividad_agua)),
+      diferencia: deltaConductividad,
+      diferenciaTexto: formatSignedNumber(deltaConductividad),
+    },
+  };
+}
+
+function buildClosestPreviousComparison(current, previous, previousRows = []) {
+  if (!previous) return null;
+
+  return {
+    header: buildHeaderComparison(current, previous),
+    agua: buildWaterComparison(current, previous),
+    puntos: buildPointComparisonRows(current.detalleConductividad, previousRows),
+  };
+}
+
+function compareCalicatas(a, b) {
+  const dateDiff = new Date(b.fecha) - new Date(a.fecha);
+  if (dateDiff !== 0) {
+    return dateDiff;
+  }
+
+  return b.id_calicata - a.id_calicata;
+}
+
+function normalizeAlertType(tipoAlerta = '') {
+  if (tipoAlerta === 'conductividad' || tipoAlerta === 'nota_radicular') {
+    return tipoAlerta;
+  }
+
+  return '';
+}
+
+function matchesSelectedAlert(calicata, tipoAlerta) {
+  if (!tipoAlerta) {
+    return calicata.alertaConductividad || calicata.alertaNotaRadicular;
+  }
+
+  if (tipoAlerta === 'conductividad') {
+    return calicata.alertaConductividad;
+  }
+
+  if (tipoAlerta === 'nota_radicular') {
+    return calicata.alertaNotaRadicular;
+  }
+
+  return calicata.alertaConductividad || calicata.alertaNotaRadicular;
+}
+
+function buildAlertPanel(rows = [], options = {}) {
+  const tipoAlerta = normalizeAlertType(options.tipoAlerta);
+
   return groupRowsByCalicata(rows)
     .map(buildAlertSummary)
-    .filter((calicata) => calicata.alertaConductividad || calicata.alertaNotaRadicular)
+    .filter((calicata) => matchesSelectedAlert(calicata, tipoAlerta))
     .sort(compareCalicatas);
 }
 
 module.exports = {
   buildAlertPanel,
+  buildClosestPreviousComparison,
+  normalizeAlertType,
   DELTA_CONDUCTIVIDAD_ALERTA,
   UMBRAL_NOTA_RADICULAR,
   PROFUNDIDADES_ORDEN,

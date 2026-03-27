@@ -36,6 +36,7 @@ router.get('/form', ensureAuthenticated, calicatasController.showForm);
 router.get('/panel-alertas', ensureAuthenticated, calicatasController.showPanelAlertas);
 router.get('/panel-alertas/opciones', ensureAuthenticated, calicatasController.getPanelAlertasFilterOptions);
 router.get('/panel-alertas/pdf', ensureAuthenticated, calicatasController.exportPanelAlertasPdf);
+router.get('/panel-alertas/pdf/:id_calicata', ensureAuthenticated, calicatasController.exportPanelAlertaComparacionPdf);
 
 
 // Rutas dinámicas
@@ -891,12 +892,27 @@ router.get('/ver/:id_calicata', ensureAuthenticated, async (req, res) => {
   try {
     const calicata = await calicatasModel.getCalicataById(id_calicata);
     const datos = await calicatasModel.getDatosCalicataById(id_calicata);
+    const anterior = await calicatasModel.getPreviousCalicataByContext(id_calicata);
 
     if (!calicata) {
       return res.status(404).send('Calicata no encontrada');
     }
 
-    res.render('ver_calicata', { calicata, datos });
+    const comparacionAnterior = anterior
+      ? {
+          anterior,
+          diferencias: {
+            conductividadAgua: calicata.conductividad_agua !== null && anterior.conductividad_agua !== null
+              ? Number(calicata.conductividad_agua) - Number(anterior.conductividad_agua)
+              : null,
+            notaRadicular: calicata.nota_sistema_radicular !== null && anterior.nota_sistema_radicular !== null
+              ? Number(calicata.nota_sistema_radicular) - Number(anterior.nota_sistema_radicular)
+              : null,
+          },
+        }
+      : null;
+
+    res.render('ver_calicata', { calicata, datos, comparacionAnterior });
   } catch (error) {
     console.error('❌ Error cargando la vista de solo lectura:', error);
     res.status(500).send('Error interno');
