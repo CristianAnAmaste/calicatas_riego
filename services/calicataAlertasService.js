@@ -23,6 +23,14 @@ function formatSignedNumber(value, decimals = 2) {
   return value > 0 ? `+${fixed}` : fixed;
 }
 
+function formatNullableDisplay(value, formatter = formatNumber) {
+  return value === null ? 'N/D' : formatter(value);
+}
+
+function formatDepthLabel(profundidad) {
+  return profundidad.replace(/^(\d{1,2})(\d{2})$/, '$1-$2');
+}
+
 function groupRowsByCalicata(rows = []) {
   const grouped = new Map();
 
@@ -66,7 +74,7 @@ function buildConductividadMatrix(detalle = [], conductividadAgua = null) {
   const rows = PROFUNDIDADES_ORDEN.map((profundidad) => {
     const row = {
       profundidad,
-      profundidadLabel: profundidad.replace(/^(\d{1,2})(\d{2})$/, '$1-$2'),
+      profundidadLabel: formatDepthLabel(profundidad),
       cells: [],
     };
 
@@ -127,8 +135,9 @@ function buildAlertSummary(calicata) {
 function buildComparisonStatus(current, previous, difference) {
   if (current === null || previous === null) {
     return {
-      text: 'Sin dato comparable',
+      text: 'N/D',
       badgeClass: 'text-bg-secondary',
+      semanticClass: 'sin-cambio',
     };
   }
 
@@ -136,6 +145,7 @@ function buildComparisonStatus(current, previous, difference) {
     return {
       text: 'Sin cambio',
       badgeClass: 'text-bg-secondary',
+      semanticClass: 'sin-cambio',
     };
   }
 
@@ -143,12 +153,14 @@ function buildComparisonStatus(current, previous, difference) {
     return {
       text: 'Aumento',
       badgeClass: 'text-bg-danger',
+      semanticClass: 'aumento',
     };
   }
 
   return {
     text: 'Disminuyo',
     badgeClass: 'text-bg-success',
+    semanticClass: 'disminucion',
   };
 }
 
@@ -177,21 +189,50 @@ function buildPointComparisonRows(currentDetail = [], previousRows = []) {
 
       rows.push({
         profundidad,
-        profundidadLabel: profundidad.replace(/^(\d{1,2})(\d{2})$/, '$1-$2'),
+        profundidadLabel: formatDepthLabel(profundidad),
         lado,
         actual: currentValue,
-        actualTexto: formatNumber(currentValue),
+        actualTexto: formatNullableDisplay(currentValue),
         anterior: previousValue,
-        anteriorTexto: formatNumber(previousValue),
+        anteriorTexto: formatNullableDisplay(previousValue),
         diferencia: difference,
-        diferenciaTexto: formatSignedNumber(difference),
+        diferenciaTexto: formatNullableDisplay(difference, formatSignedNumber),
         estadoTexto: status.text,
         estadoBadgeClass: status.badgeClass,
+        estadoClase: status.semanticClass,
       });
     }
   }
 
   return rows;
+}
+
+function buildPointComparisonMatrix(pointRows = []) {
+  return LADOS_ORDEN.map((lado) => ({
+    lado,
+    cells: PROFUNDIDADES_ORDEN.map((profundidad) => {
+      const point = pointRows.find((row) => row.lado === lado && row.profundidad === profundidad);
+
+      if (!point) {
+        return {
+          profundidad,
+          profundidadLabel: formatDepthLabel(profundidad),
+          actual: null,
+          actualTexto: 'N/D',
+          anterior: null,
+          anteriorTexto: 'N/D',
+          diferencia: null,
+          diferenciaTexto: 'N/D',
+          estadoTexto: 'N/D',
+          estadoClase: 'sin-cambio',
+        };
+      }
+
+      return {
+        ...point,
+      };
+    }),
+  }));
 }
 
 function buildHeaderComparison(current, previous) {
@@ -250,10 +291,19 @@ function buildWaterComparison(current, previous) {
 function buildClosestPreviousComparison(current, previous, previousRows = []) {
   if (!previous) return null;
 
+  const puntos = buildPointComparisonRows(current.detalleConductividad, previousRows);
+
   return {
     header: buildHeaderComparison(current, previous),
     agua: buildWaterComparison(current, previous),
-    puntos: buildPointComparisonRows(current.detalleConductividad, previousRows),
+    puntos,
+    matrizPuntos: {
+      columnas: PROFUNDIDADES_ORDEN.map((profundidad) => ({
+        profundidad,
+        profundidadLabel: formatDepthLabel(profundidad),
+      })),
+      filas: buildPointComparisonMatrix(puntos),
+    },
   };
 }
 

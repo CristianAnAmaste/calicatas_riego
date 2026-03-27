@@ -534,3 +534,80 @@ input[type="date"].uniform-input {
   color: #1f4d32;
   font-weight: 600;
 }
+
+.comparison-matrix-table {
+  table-layout: fixed;
+}
+
+.comparison-matrix-header,
+.comparison-matrix-side {
+  background: #e9f7ee;
+  color: #21543a;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.comparison-matrix-corner {
+  min-width: 110px;
+}
+
+.comparison-matrix-side {
+  vertical-align: middle;
+  text-align: center;
+}
+
+.comparison-matrix-cell {
+  min-width: 120px;
+  height: 92px;
+  text-align: center;
+  vertical-align: middle;
+  padding: 0.75rem 0.5rem;
+  background: #f8f9fa;
+}
+
+.comparison-matrix-cell.aumento {
+  background: #fbe4e6;
+}
+
+.comparison-matrix-cell.disminucion {
+  background: #e5f4ea;
+}
+
+.comparison-matrix-cell.sin-cambio {
+  background: #eef1f4;
+}
+
+.comparison-matrix-diff {
+  color: #173728;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.comparison-matrix-state {
+  margin-top: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #5c6b63;
+}
+
+@media (max-width: 767.98px) {
+  .comparison-matrix-cell {
+    min-width: 100px;
+    height: 84px;
+    padding: 0.65rem 0.4rem;
+  }
+
+  .comparison-matrix-diff {
+    font-size: 0.95rem;
+  }
+
+  .comparison-matrix-state {
+    font-size: 0.7rem;
+  }
+}
