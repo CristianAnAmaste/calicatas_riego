@@ -1,0 +1,12 @@
+<%
+  const calicatasEmptyTitle = typeof title === 'string' && title.trim()
+    ? title.trim()
+    : 'Sin resultados';
+  const calicatasEmptyMessage = typeof message === 'string' && message.trim()
+    ? message.trim()
+    : 'No hay informacion disponible para mostrar.';
+%>
+<div class="alert alert-info text-center" role="status">
+  <h5 class="alert-heading"><%= calicatasEmptyTitle %></h5>
+  <p class="mb-0"><%= calicatasEmptyMessage %></p>
+</div>

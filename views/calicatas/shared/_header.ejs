@@ -1,0 +1,22 @@
+<%
+  const calicatasHeaderTitle = typeof title === 'string' ? title : '';
+  const calicatasHeaderSubtitle = typeof subtitle === 'string' ? subtitle : '';
+  const calicatasHeaderLogo = typeof logoSrc === 'string' && logoSrc.trim()
+    ? logoSrc.trim()
+    : '/images/LOGOATACAMAverde.png';
+  const calicatasHeaderLogoAlt = typeof logoAlt === 'string' && logoAlt.trim()
+    ? logoAlt.trim()
+    : 'Logo Atacama';
+  const calicatasShowLogo = typeof showLogo === 'undefined' ? true : Boolean(showLogo);
+%>
+<header class="text-center mb-4">
+  <% if (calicatasShowLogo) { %>
+    <img src="<%= calicatasHeaderLogo %>" alt="<%= calicatasHeaderLogoAlt %>" class="mb-3" style="height: 55px;">
+  <% } %>
+  <% if (calicatasHeaderTitle) { %>
+    <h2><%= calicatasHeaderTitle %></h2>
+  <% } %>
+  <% if (calicatasHeaderSubtitle) { %>
+    <p class="text-muted mb-0"><%= calicatasHeaderSubtitle %></p>
+  <% } %>
+</header>

@@ -1,0 +1,33 @@
+<%
+  const calicatasPagination = typeof pagination === 'object' && pagination !== null
+    ? pagination
+    : {};
+  const calicatasPaginationPages = Array.isArray(calicatasPagination.pages)
+    ? calicatasPagination.pages
+    : [];
+  const calicatasPreviousUrl = typeof calicatasPagination.previousUrl === 'string'
+    ? calicatasPagination.previousUrl
+    : '';
+  const calicatasNextUrl = typeof calicatasPagination.nextUrl === 'string'
+    ? calicatasPagination.nextUrl
+    : '';
+%>
+<% if (calicatasPaginationPages.length > 0 || calicatasPreviousUrl || calicatasNextUrl) { %>
+  <nav aria-label="Paginacion de resultados">
+    <ul class="pagination justify-content-center mb-0">
+      <li class="page-item <%= calicatasPreviousUrl ? '' : 'disabled' %>">
+        <a class="page-link" href="<%= calicatasPreviousUrl || '#' %>" <%- calicatasPreviousUrl ? '' : 'aria-disabled="true" tabindex="-1"' %>>Anterior</a>
+      </li>
+      <% calicatasPaginationPages.forEach(page => { %>
+        <% if (page && Number.isInteger(Number(page.number)) && typeof page.url === 'string') { %>
+          <li class="page-item <%= page.active ? 'active' : '' %>" <%- page.active ? 'aria-current="page"' : '' %>>
+            <a class="page-link" href="<%= page.url %>"><%= page.number %></a>
+          </li>
+        <% } %>
+      <% }) %>
+      <li class="page-item <%= calicatasNextUrl ? '' : 'disabled' %>">
+        <a class="page-link" href="<%= calicatasNextUrl || '#' %>" <%- calicatasNextUrl ? '' : 'aria-disabled="true" tabindex="-1"' %>>Siguiente</a>
+      </li>
+    </ul>
+  </nav>
+<% } %>

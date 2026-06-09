@@ -1,0 +1,14 @@
+<%
+  const calicatasDeleteAction = typeof action === 'string' ? action.trim() : '';
+  const calicatasDeleteLabel = typeof buttonLabel === 'string' && buttonLabel.trim()
+    ? buttonLabel.trim()
+    : 'Eliminar';
+  const calicatasDeleteButtonClass = typeof buttonClass === 'string' && buttonClass.trim()
+    ? buttonClass.trim()
+    : 'btn btn-danger';
+%>
+<% if (calicatasDeleteAction) { %>
+  <form method="POST" action="<%= calicatasDeleteAction %>" onsubmit="return window.confirm('Confirma eliminar este registro?');">
+    <button type="submit" class="<%= calicatasDeleteButtonClass %>"><%= calicatasDeleteLabel %></button>
+  </form>
+<% } %>

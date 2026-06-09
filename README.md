@@ -1,5 +1,13 @@
 Sistema de Calicatas y Monitoreo Agrícola
 
+## Documentacion tecnica actual
+
+- [Modulo de calicatas y cierre de refactorizacion](README_CALICATAS.md)
+- [Inventario de funciones de calicatas](README_FUNCIONES.md)
+- [Inventario y propuesta de vistas EJS](README_VISTAS_CALICATAS.md)
+- [Arquitectura tecnica general](ARQUITECTURA_TECNICA.md)
+- [Panel de alertas de calicatas](DOCUMENTACION_PANEL_ALERTAS_CALICATAS.md)
+
 Descripción general
 
 El Sistema de Calicatas y Monitoreo Agrícola es una plataforma desarrollada por Cristian Yáñez para la gestión, registro y análisis de datos de riego y monitoreo de suelos en los campos de Frutícola y Exportadora Atacama.
