@@ -158,6 +158,10 @@ router.get('/graficobi', ensureAuthenticated, (req, res) => {
   return res.render('graficobi', { usuario: getUserCtx(req) });
 });
 
+router.get('/grafiprogramaconsumo', ensureAuthenticated, (req, res) => {
+  return res.render('dashboardmenu/grafiprogramaconsumo', { usuario: getUserCtx(req) });
+});
+
 module.exports = router;
 // Middlewares exportables para otros routers
 module.exports.ensureAuthenticated = ensureAuthenticated;

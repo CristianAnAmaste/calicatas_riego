@@ -1088,6 +1088,7 @@ Archivos principales:
 #### Tablas usadas directamente en código
 
 - no se detectaron consultas SQL directas en este módulo
+- se debe realizar una busqueda en las tablas GEN, estas deben venir desde el 39, o buscar la manera de actualizar las tablas del 250, con las tablas del 39
 
 #### Observación
 
