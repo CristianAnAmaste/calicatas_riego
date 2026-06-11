@@ -351,6 +351,264 @@ input[type=number]::-webkit-outer-spin-button {
 /* Evitar quiebres raros en pantallas grandes */
 @media (min-width: 992px){ .section-card .btn{ white-space:nowrap; } }
 
+/* Menu principal de seleccion */
+.menu-seleccion-page {
+  min-height: 100vh;
+  background: #f5efe6 !important;
+  color: #2f3b2f;
+}
+
+.menu-seleccion-page .menu-shell {
+  max-width: 1120px;
+  background: #fffdf9;
+  border: 1px solid #d8c9b6;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(73, 57, 37, 0.1) !important;
+}
+
+.menu-seleccion-page .menu-heading {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #d8c9b6;
+}
+
+.menu-seleccion-page .menu-heading h2 {
+  color: #007a3d !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.menu-seleccion-page .menu-heading p {
+  color: #6f7a6a !important;
+}
+
+.menu-seleccion-page .module-card {
+  overflow: hidden;
+  background: #fffdf9;
+  border: 1px solid #d8c9b6;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(73, 57, 37, 0.07);
+}
+
+.menu-seleccion-page .module-header {
+  min-height: 58px;
+  padding: 0.9rem 1.15rem;
+  border-bottom: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+
+.menu-seleccion-page .module-header--calicatas {
+  background: #2f7d4a !important;
+}
+
+.menu-seleccion-page .module-header--monitoreo {
+  background: #8b6b43 !important;
+}
+
+.menu-seleccion-page .module-body {
+  padding: 1.25rem;
+  background: #faf6ef;
+}
+
+.menu-seleccion-page .module-body .btn,
+.menu-seleccion-page .module-footer .btn {
+  min-height: 56px;
+  padding: 0.7rem 1rem;
+  border-radius: 9px;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.menu-seleccion-page .module-body .btn:hover,
+.menu-seleccion-page .module-body .btn:focus-visible {
+  transform: translateY(-1px);
+}
+
+.menu-seleccion-page .module-card--calicatas .module-body .btn {
+  color: #2f7d4a;
+  background: #fffdf9;
+  border-color: #4f9b63;
+}
+
+.menu-seleccion-page .module-card--calicatas .module-body .btn:hover,
+.menu-seleccion-page .module-card--calicatas .module-body .btn:focus-visible {
+  color: #fff;
+  background: #2f7d4a;
+  border-color: #2f7d4a;
+}
+
+.menu-seleccion-page .module-card--monitoreo .module-body .btn {
+  color: #755936;
+  background: #fffdf9;
+  border-color: #9b7b52;
+}
+
+.menu-seleccion-page .module-card--monitoreo .module-body .btn:hover,
+.menu-seleccion-page .module-card--monitoreo .module-body .btn:focus-visible {
+  color: #fff;
+  background: #8b6b43;
+  border-color: #8b6b43;
+}
+
+.menu-seleccion-page .module-footer {
+  padding: 1rem 1.25rem;
+  background: #f1e9dc !important;
+  border-top: 1px solid #d8c9b6;
+}
+
+.menu-seleccion-page .module-card--calicatas .module-footer .btn {
+  color: #fff;
+  background: #27683e;
+  border-color: #27683e;
+}
+
+.menu-seleccion-page .module-card--monitoreo .module-footer .btn {
+  color: #fff;
+  background: #755936;
+  border-color: #755936;
+}
+
+.menu-seleccion-page .module-footer .btn:hover,
+.menu-seleccion-page .module-footer .btn:focus-visible {
+  color: #fff;
+  filter: brightness(0.92);
+}
+
+.menu-seleccion-page .menu-logout-button {
+  min-width: 210px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+  .menu-seleccion-page .menu-shell {
+    border-radius: 14px;
+  }
+
+  .menu-seleccion-page .menu-heading h2 {
+    font-size: 1.55rem;
+  }
+
+  .menu-seleccion-page .module-body {
+    padding: 1rem;
+  }
+
+  .menu-seleccion-page .module-body .btn {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+
+/* Menu para usuarios exclusivos del modulo Calicatas */
+.menu-calicatas-page {
+  min-height: 100vh;
+  background: #f5efe6 !important;
+  color: #2f3b2f;
+}
+
+.menu-calicatas-page .menu-calicatas-card {
+  width: 100%;
+  max-width: 760px;
+  background: #fffdf9;
+  border: 1px solid #d8c9b6;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(73, 57, 37, 0.1) !important;
+}
+
+.menu-calicatas-page .menu-calicatas-card > h2 {
+  color: #007a3d !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.menu-calicatas-page .menu-calicatas-card > p {
+  color: #6f7a6a !important;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #d8c9b6;
+}
+
+.menu-calicatas-page .menu-calicatas-options {
+  padding: 1.25rem;
+  background: #faf6ef;
+  border: 1px solid #e4d8c8;
+  border-radius: 12px;
+}
+
+.menu-calicatas-page .menu-calicatas-tile {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1rem;
+  color: #2f7d4a;
+  background: #fffdf9;
+  border-color: #4f9b63;
+  border-radius: 9px;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.menu-calicatas-page .menu-calicatas-tile:hover,
+.menu-calicatas-page .menu-calicatas-tile:focus-visible {
+  color: #fff;
+  background: #2f7d4a;
+  border-color: #2f7d4a;
+  transform: translateY(-1px);
+}
+
+.menu-calicatas-page .menu-calicatas-divider {
+  border-color: #d8c9b6;
+  opacity: 1;
+}
+
+.menu-calicatas-page .menu-calicatas-card h5 {
+  color: #007a3d !important;
+  font-weight: 700;
+}
+
+.menu-calicatas-page a[href="/calicatas/control"] {
+  min-height: 56px;
+  color: #fff;
+  background: #8b6b43;
+  border-color: #8b6b43;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.menu-calicatas-page a[href="/calicatas/control"]:hover,
+.menu-calicatas-page a[href="/calicatas/control"]:focus-visible {
+  color: #fff;
+  background: #755936;
+  border-color: #755936;
+}
+
+.menu-calicatas-page a[href="/logout"] {
+  min-width: 210px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+  .menu-calicatas-page .menu-calicatas-card {
+    border-radius: 14px;
+  }
+
+  .menu-calicatas-page .menu-calicatas-card > h2 {
+    font-size: 1.5rem;
+  }
+
+  .menu-calicatas-page .menu-calicatas-options {
+    padding: 1rem;
+  }
+
+  .menu-calicatas-page .menu-calicatas-tile {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
 
 .registro-plagas { max-width: 920px; }
 .logo-brand { max-width: 220px; height: auto; }
