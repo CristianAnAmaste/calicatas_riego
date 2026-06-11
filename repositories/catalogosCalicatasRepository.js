@@ -21,6 +21,19 @@ async function getFundos() {
   }
 }
 
+async function getEspecies() {
+  const pool = await poolPromise;
+  const result = await pool.request().query(`
+    SELECT
+      Gen_especie AS gen_especie,
+      Nombre AS nombre_especie
+    FROM GEN_ESPECIE
+    WHERE estado = 1
+    ORDER BY Nombre
+  `);
+  return result.recordset;
+}
+
 async function getCampos(idFundo) {
   try {
     const pool = await poolPromise;
@@ -324,6 +337,7 @@ async function getIdProfundidadByRango(rangoProfundidad) {
 
 module.exports = {
   getFundos,
+  getEspecies,
   getCampos,
   getVariedadesPorCampo,
   getCuarteles,

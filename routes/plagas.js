@@ -4,6 +4,9 @@ const router = express.Router();
 const { ensureAuthenticated, ensureAdmin, ensureMonitoreo } = require('./auth');
 const { sql, poolPromise } = require('../db');
 const calicatasModel = require('../models/calicatasModels');
+const plagasNavigationController = require('../controllers/plagasNavigationController');
+const plagasCatalogosController = require('../controllers/plagasCatalogosController');
+const plagasRegistroController = require('../controllers/plagasRegistroController');
 const ExcelJS = require('exceljs');
 
 
@@ -44,123 +47,31 @@ const upload = multer({
 /* =========================
  * Menú de Monitoreo
  * ========================= */
-router.get('/monitoreos', ensureAuthenticated, ensureMonitoreo, (req, res) => {
-  const usuario = req.session?.usuario || req.user || null;
-  return res.render('plagas/menu_monitoreo', { usuario });
-});
+router.get('/monitoreos', ensureAuthenticated, ensureMonitoreo, plagasNavigationController.showMenu);
 
-router.get('/logoBase64', ensureAuthenticated, async (req, res) => {
-  try {
-    const dataUrl = await calicatasModel.getLogoBase64(); // 'data:image/png;base64,...' o null
-    res.json({ dataUrl: dataUrl || null });
-  } catch (e) {
-    console.error('❌ /plagas/logoBase64:', e);
-    res.json({ dataUrl: null });
-  }
-});
+router.get('/logoBase64', ensureAuthenticated, plagasCatalogosController.getLogoBase64);
 
 
 /* =========================
  * Registro (carga inicial de combos base)
  * ========================= */
-router.get('/registro', ensureAuthenticated, ensureMonitoreo, async (req, res) => {
-  try {
-    const [fundos, estadoFenologico] = await Promise.all([
-      calicatasModel.getFundos(), // { id_fundo, nombre_fundo }
-      (async () => {
-        const pool = await poolPromise;
-        return (await pool.request().query(`
-          SELECT id_estadofenologico, nom_estadofenologico
-          FROM estado_fenologico
-          ORDER BY nom_estadofenologico
-        `)).recordset;
-      })()
-    ]);
-
-    res.render('plagas/registro', {
-      usuario: req.user || req.session?.usuario,
-      fundos,
-      estadoFenologico,
-      campos: [],
-      variedades: [],
-      cuarteles: []
-    });
-  } catch (e) {
-    console.error('❌ Error cargando /plagas/registro:', e);
-    res.status(500).send('Error cargando formulario de plagas');
-  }
-});
+router.get('/registro', ensureAuthenticated, ensureMonitoreo, plagasRegistroController.showRegistro);
 
 /* =========================
  * SELECTS DEPENDIENTES (JSON) — usa calicatasModels y mapea al front
  * ========================= */
 
 // Campos por FUNDO -> [{ id_campo, nombre_campo }] (front espera gen_campo/Nombre pero ya mapeamos)
-router.get('/getCampos/:gen_fundo', ensureAuthenticated, async (req, res) => {
-  try {
-    const idFundo = parseInt(req.params.gen_fundo, 10);
-    if (Number.isNaN(idFundo)) return res.status(400).send('gen_fundo inválido');
-
-    const rows = await calicatasModel.getCampos(idFundo); // { id_campo, nombre_campo }
-    // Para el front actual: value = id_campo, label = nombre_campo
-    res.json(rows);
-  } catch (e) {
-    console.error('❌ getCampos:', e);
-    res.status(500).send('Error obteniendo campos');
-  }
-});
+router.get('/getCampos/:gen_fundo', ensureAuthenticated, plagasCatalogosController.getCampos);
 
 // Variedades por CAMPO -> [{ id_variedad, nombre_variedad }]
-router.get('/getVariedades/:gen_campo', ensureAuthenticated, async (req, res) => {
-  try {
-    const idCampo = parseInt(req.params.gen_campo, 10);
-    if (Number.isNaN(idCampo)) return res.status(400).send('gen_campo inválido');
-
-    const rows = await calicatasModel.getVariedadesPorCampo(idCampo);
-    res.json(rows); // ya trae { id_variedad, nombre_variedad }
-  } catch (e) {
-    console.error('❌ getVariedades:', e);
-    res.status(500).send('Error obteniendo variedades');
-  }
-});
+router.get('/getVariedades/:gen_campo', ensureAuthenticated, plagasCatalogosController.getVariedades);
 
 // Cuarteles por FUNDO + CAMPO + VARIEDAD -> [{ id_cuartel, CODIGO }]
-router.get('/getCuarteles/:gen_fundo/:gen_campo/:gen_variedad', ensureAuthenticated, async (req, res) => {
-  try {
-    const f = parseInt(req.params.gen_fundo, 10);
-    const c = parseInt(req.params.gen_campo, 10);
-    const v = parseInt(req.params.gen_variedad, 10);
-    if ([f, c, v].some(Number.isNaN)) return res.status(400).send('Parámetros inválidos');
-
-    const rows = await calicatasModel.getCuarteles(f, c, v); // { id_cuartel, CODIGO }
-    res.json(rows);
-  } catch (e) {
-    console.error('❌ getCuarteles:', e);
-    res.status(500).send('Error obteniendo cuarteles');
-  }
-});
+router.get('/getCuarteles/:gen_fundo/:gen_campo/:gen_variedad', ensureAuthenticated, plagasCatalogosController.getCuarteles);
 
 // GET /plagas/getMonitoreadores  → JSON [{ id_monitoreador, nombre_monitoreador }]
-router.get('/getMonitoreadores', ensureAuthenticated, ensureMonitoreo, async (req, res) => {
-  try {
-    const pool = await poolPromise;                 // ✅ usa tu poolPromise
-    if (!pool?.request) throw new Error('Pool SQL no inicializado');
-
-    const q = `
-      SELECT id_monitoreador, nombre_monitoreador
-      FROM dbo.moni_monitoreadores
-      WHERE ISNULL(activo, 1) = 1
-      ORDER BY nombre_monitoreador
-    `;
-
-    const rs = await pool.request().query(q);
-    res.json(rs.recordset || []);
-  } catch (err) {
-    console.error('getMonitoreadores error:', err);
-    // no reveles detalles a cliente
-    res.status(500).send('Error al obtener monitoreadores');
-  }
-});
+router.get('/getMonitoreadores', ensureAuthenticated, ensureMonitoreo, plagasCatalogosController.getMonitoreadores);
 /* =========================
  * Helpers de columnas y utilidades
  * ========================= */
@@ -220,7 +131,7 @@ async function resolveCodigoYSdpByCodigo(tx, f, c, v, codigoInput) {
 
   // 2) Descubrir columnas reales en tablas de SDP / CSG
   const tablaPrueba = 'MONI_SDPPRUEBA2';
-  const tablaMapeo  = 'MONI_CUARTELSDPMONI2';
+  const tablaMapeo  = 'MONI_CUARTELSDPMONI';
 
   const sdpPruebaCol = await findCol(tx, tablaPrueba, ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const sdpMapCol    = await findCol(tx, tablaMapeo,  ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
@@ -283,7 +194,7 @@ async function resolveCodigoYSdpById(tx, f, c, v, cu) {
   }
 
   const tablaPrueba = 'MONI_SDPPRUEBA2';
-  const tablaMapeo  = 'MONI_CUARTELSDPMONI2';
+  const tablaMapeo  = 'MONI_CUARTELSDPMONI';
 
   const sdpPruebaCol = await findCol(tx, tablaPrueba, ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);
   const sdpMapCol    = await findCol(tx, tablaMapeo,  ['sdp','id_sdp','cod_sdp','codigo_sdp','sdp_moni']);

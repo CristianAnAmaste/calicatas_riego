@@ -539,3 +539,101 @@ Antes de modificar el modulo:
 - siguiente etapa definida sin ejecutarla.
 
 La ETAPA 5 no introduce cambios funcionales.
+# Filtro por especie en reportes de calicatas
+
+## Solicitud funcional
+
+Se agrego el filtro opcional `gen_especie` exclusivamente al reporte general de calicatas. El cambio permite filtrar la grilla y sus exportaciones PDF/Excel por la especie asociada a cada variedad.
+
+La relacion utilizada es:
+
+```sql
+GEN_VARIEDAD.gen_especie = GEN_ESPECIE.Gen_especie
+```
+
+El catalogo muestra solo especies activas:
+
+```sql
+SELECT Gen_especie AS gen_especie, Nombre AS nombre_especie
+FROM GEN_ESPECIE
+WHERE estado = 1
+ORDER BY Nombre
+```
+
+La estructura JSON del catalogo es:
+
+```json
+[
+  { "gen_especie": 1, "nombre_especie": "UVA DE MESA" }
+]
+```
+
+## Implementacion
+
+Archivos modificados:
+
+- `repositories/catalogosCalicatasRepository.js`: agrega `getEspecies()`.
+- `controllers/calicatasReportesController.js`: carga `especies` en la vista y acepta `gen_especie` en el reporte.
+- `repositories/calicatasRepository.js`: agrega especie a las opciones dependientes, consulta paginada y conteo total.
+- `views/reporte_general.ejs`: agrega el select `gen_especie` con la opcion `Todas las especies`.
+- `public/js/calicatas/reporte-general.js`: conserva el filtro en opciones, consulta y paginacion.
+
+`models/calicatasModels.js` no requirio cambios porque ya expone las funciones de `catalogosCalicatasRepository` mediante su fachada de compatibilidad.
+
+Endpoints existentes ampliados, sin cambiar sus rutas publicas:
+
+- `GET /calicatas/getOpcionesReporteGeneral`: acepta `gen_especie` y agrega la clave `especies`, manteniendo `fundos`, `campos`, `variedades` y `cuarteles`.
+- `GET /calicatas/getReporteGeneral`: acepta `gen_especie` y filtra mediante la relacion entre `Calicatas_Nueva.id_variedad`, `GEN_VARIEDAD.gen_variedad` y `GEN_VARIEDAD.gen_especie`.
+
+Si `gen_especie` esta vacio o no es un entero positivo, no se aplica el filtro de especie. Las variedades y demas opciones dependientes se restringen cuando se selecciona una especie valida.
+
+PDF y Excel no fueron reescritos: ambos se generan en el navegador desde el mismo lote filtrado devuelto por `getReporteGeneral`, por lo que respetan `gen_especie` sin cambiar formato ni estructura.
+
+## Alcance preservado
+
+No se modificaron:
+
+- panel de alertas ni su PDF;
+- formulario o insercion de calicatas;
+- calculo de alertas;
+- usuarios o autenticacion;
+- modulo de plagas;
+- modulo SFR;
+- base de datos, tablas o columnas;
+- rutas publicas;
+- formato de PDF o Excel.
+
+El panel de alertas queda fuera de esta etapa por solicitud explicita. No se agrego deuda tecnica ni refactorizacion general asociada.
+
+## Validacion de especies activas
+
+La consulta local devolvio:
+
+- CLEMENTINA.
+- MANDARINA.
+- PALTOS.
+- UVA DE MESA.
+- UVA PISQUERA.
+
+No devolvio las especies inactivas CEREZA ni TOMATES.
+
+## Checklist manual
+
+- [ ] Abrir reporte general de calicatas.
+- [ ] Confirmar que aparece el filtro `Especie`.
+- [ ] Confirmar que lista UVA DE MESA, CLEMENTINA, UVA PISQUERA, PALTOS y MANDARINA.
+- [ ] Confirmar que no lista CEREZA ni TOMATES.
+- [ ] Seleccionar UVA DE MESA.
+- [ ] Confirmar que las variedades correspondan a UVA DE MESA.
+- [ ] Filtrar solo por especie.
+- [ ] Filtrar por especie y fundo.
+- [ ] Filtrar por especie, fundo y campo.
+- [ ] Filtrar por especie, fundo, campo y variedad.
+- [ ] Confirmar que el reporte no muestra variedades de otra especie.
+- [ ] Probar paginacion conservando la especie.
+- [ ] Exportar Excel y confirmar que respeta el filtro.
+- [ ] Exportar PDF y confirmar que respeta el filtro.
+- [ ] Confirmar que el formulario de ingreso de calicatas sigue funcionando.
+- [ ] Confirmar que plagas sigue funcionando.
+- [ ] Revisar consola del navegador.
+- [ ] Revisar consola del servidor.

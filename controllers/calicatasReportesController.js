@@ -195,9 +195,12 @@ function drawTable(title, matrix) {
 }
 
 async function showReporteGeneral(req, res) {
-    const fundos = await calicatasRepository.getFundosReporteGeneral();
-    const logoBase64 = await calicatasModel.getLogoBase64();
-    res.render('reporte_general', { fundos, logoBase64, cuarteles: [] });
+    const [fundos, especies, logoBase64] = await Promise.all([
+        calicatasRepository.getFundosReporteGeneral(),
+        calicatasModel.getEspecies(),
+        calicatasModel.getLogoBase64(),
+    ]);
+    res.render('reporte_general', { fundos, especies, logoBase64, cuarteles: [] });
 }
 
 async function getOpcionesReporteGeneral(req, res) {
@@ -213,6 +216,7 @@ async function getOpcionesReporteGeneral(req, res) {
 async function getReporteGeneral(req, res) {
     try {
         const {
+            gen_especie,
             gen_fundo,
             gen_campo,
             id_variedad,
@@ -223,13 +227,17 @@ async function getReporteGeneral(req, res) {
             limite = 25,
         } = req.query;
 
-        if (!gen_fundo && !gen_campo && !id_variedad && !gen_cuartel) {
+        const especieId = Number.parseInt(gen_especie, 10);
+        const especieValida = Number.isInteger(especieId) && especieId > 0 ? especieId : null;
+
+        if (!especieValida && !gen_fundo && !gen_campo && !id_variedad && !gen_cuartel) {
             return res.status(400).json({
-                error: 'Debe proporcionar al menos un filtro: Fundo, Campo, Variedad o Cuartel.',
+                error: 'Debe proporcionar al menos un filtro: Especie, Fundo, Campo, Variedad o Cuartel.',
             });
         }
 
         const { rows, total } = await calicatasRepository.getReporteGeneralData({
+            gen_especie: especieValida,
             gen_fundo,
             gen_campo,
             id_variedad,

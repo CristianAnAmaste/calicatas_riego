@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscar Monitoreo de Plagas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <main class="container py-5" style="max-width: 900px;">
+    <div class="card shadow-sm border-success">
+      <div class="card-header bg-success text-white">
+        <h1 class="h4 mb-0">Buscar Monitoreo de Plagas</h1>
+      </div>
+      <div class="card-body">
+        <form action="/plagas/buscar" method="POST" class="row g-3 align-items-end">
+          <div class="col-md-8">
+            <label for="id_monitoreo" class="form-label">ID del monitoreo</label>
+            <input type="number" min="1" class="form-control" id="id_monitoreo" name="id_monitoreo" required>
+          </div>
+          <div class="col-md-4 d-grid">
+            <button type="submit" class="btn btn-success">Buscar</button>
+          </div>
+        </form>
+
+        <%
+          const safeBuscado = typeof buscado !== 'undefined' ? Boolean(buscado) : false;
+          const safeMonitoreo = typeof monitoreo !== 'undefined' && monitoreo ? monitoreo : null;
+        %>
+
+        <% if (safeMonitoreo) { %>
+          <div class="mt-4 border rounded p-3 bg-light">
+            <h2 class="h5 text-success">Monitoreo #<%= safeMonitoreo.id_monitoreo || '' %></h2>
+            <div class="row g-2">
+              <div class="col-md-6"><strong>Fecha:</strong> <%= safeMonitoreo.fecha_monitoreo || '' %></div>
+              <div class="col-md-6"><strong>Cuartel:</strong> <%= safeMonitoreo.codigo_cuartel || safeMonitoreo.gen_cuartel || '' %></div>
+              <div class="col-md-6"><strong>Plantas:</strong> <%= safeMonitoreo.cant_plantas ?? '' %></div>
+              <div class="col-md-6"><strong>SDP:</strong> <%= safeMonitoreo.sdp ?? '' %></div>
+              <div class="col-12"><strong>Observaciones:</strong> <%= safeMonitoreo.observaciones || '' %></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a class="btn btn-outline-success" href="/plagas/ver/<%= safeMonitoreo.id_monitoreo %>">Ver detalle</a>
+              <a class="btn btn-outline-danger" href="/plagas/downloadPDFMonitoreo/<%= safeMonitoreo.id_monitoreo %>">Descargar PDF</a>
+            </div>
+          </div>
+        <% } else if (safeBuscado) { %>
+          <div class="alert alert-warning mt-4 mb-0">No se encontró un monitoreo con el ID indicado.</div>
+        <% } %>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+          <a href="/plagas/monitoreos" class="btn btn-outline-success">Volver al menú</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

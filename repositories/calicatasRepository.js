@@ -689,10 +689,28 @@ async function getFundosReporteGeneral() {
 }
 
 async function getOpcionesReporteGeneral(filters = {}) {
-  const { gen_fundo, gen_campo, id_variedad, gen_cuartel } = filters;
+  const parseOptionalInt = (value) => {
+    const parsed = Number.parseInt(value, 10);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  };
+  const gen_especie = parseOptionalInt(filters.gen_especie);
+  const gen_fundo = parseOptionalInt(filters.gen_fundo);
+  const gen_campo = parseOptionalInt(filters.gen_campo);
+  const id_variedad = parseOptionalInt(filters.id_variedad);
+  const gen_cuartel = parseOptionalInt(filters.gen_cuartel);
   const pool = await poolPromise;
   const buildWhere = (exclude) => {
     const conditions = [];
+    if (exclude !== 'gen_especie' && gen_especie) {
+      conditions.push(`EXISTS (
+        SELECT 1
+        FROM GEN_VARIEDAD gv_filter
+        JOIN GEN_ESPECIE ge_filter ON ge_filter.Gen_especie = gv_filter.gen_especie
+        WHERE gv_filter.gen_variedad = c.id_variedad
+          AND gv_filter.gen_especie = @gen_especie
+          AND ge_filter.estado = 1
+      )`);
+    }
     if (exclude !== 'gen_fundo' && gen_fundo) conditions.push('c.gen_fundo = @gen_fundo');
     if (exclude !== 'gen_campo' && gen_campo) conditions.push('c.gen_campo = @gen_campo');
     if (exclude !== 'id_variedad' && id_variedad) conditions.push('c.id_variedad = @id_variedad');
@@ -701,36 +719,45 @@ async function getOpcionesReporteGeneral(filters = {}) {
   };
   const createRequest = () => {
     const request = pool.request();
+    if (gen_especie) request.input('gen_especie', sql.Int, gen_especie);
     if (gen_fundo) request.input('gen_fundo', sql.Int, gen_fundo);
     if (gen_campo) request.input('gen_campo', sql.Int, gen_campo);
     if (id_variedad) request.input('id_variedad', sql.Int, id_variedad);
     if (gen_cuartel) request.input('gen_cuartel', sql.Int, gen_cuartel);
     return request;
   };
-  const [fundos, campos, variedades, cuarteles] = await Promise.all([
+  const [especies, fundos, campos, variedades, cuarteles] = await Promise.all([
+    pool.request().query(`SELECT Gen_especie AS gen_especie, Nombre AS nombre_especie FROM GEN_ESPECIE WHERE estado = 1 ORDER BY Nombre`),
     createRequest().query(`SELECT DISTINCT gf.gen_fundo AS id_fundo, gf.Nombre AS nombre_fundo FROM Calicatas_Nueva c JOIN GEN_FUNDO gf ON gf.gen_fundo = c.gen_fundo ${buildWhere('gen_fundo')} ORDER BY gf.Nombre`),
     createRequest().query(`SELECT DISTINCT gc.gen_campo AS id_campo, gc.Nombre AS nombre_campo FROM Calicatas_Nueva c JOIN GEN_CAMPO gc ON gc.gen_campo = c.gen_campo ${buildWhere('gen_campo')} ORDER BY gc.Nombre`),
     createRequest().query(`SELECT DISTINCT gv.gen_variedad AS id_variedad, gv.Nombre AS nombre_variedad FROM Calicatas_Nueva c JOIN GEN_VARIEDAD gv ON gv.gen_variedad = c.id_variedad ${buildWhere('id_variedad')} ORDER BY gv.Nombre`),
     createRequest().query(`SELECT DISTINCT gq.gen_cuartel AS id_cuartel, gq.CODIGO AS codigo_cuartel FROM Calicatas_Nueva c JOIN GEN_CUARTEL gq ON gq.gen_cuartel = c.gen_cuartel ${buildWhere('gen_cuartel')} ORDER BY gq.CODIGO`),
   ]);
-  return { fundos: fundos.recordset, campos: campos.recordset, variedades: variedades.recordset, cuarteles: cuarteles.recordset };
+  return {
+    especies: especies.recordset,
+    fundos: fundos.recordset,
+    campos: campos.recordset,
+    variedades: variedades.recordset,
+    cuarteles: cuarteles.recordset,
+  };
 }
 
 async function getReporteGeneralData(filters = {}) {
-  const { gen_fundo, gen_campo, id_variedad, gen_cuartel, fecha_inicio, fecha_fin, pagina = 1, limite = 25 } = filters;
+  const { gen_especie, gen_fundo, gen_campo, id_variedad, gen_cuartel, fecha_inicio, fecha_fin, pagina = 1, limite = 25 } = filters;
   const pool = await poolPromise;
   const request = pool.request()
+    .input('gen_especie', sql.Int, gen_especie || null)
     .input('gen_fundo', sql.Int, gen_fundo || null)
     .input('gen_campo', sql.Int, gen_campo || null)
     .input('id_variedad', sql.Int, id_variedad || null)
     .input('gen_cuartel', sql.Int, gen_cuartel || null);
-  let query = `WITH CalicatasFiltradas AS (SELECT id_calicata, fecha, gen_fundo, gen_campo, id_variedad, gen_cuartel, hilera, numplanta, id_estadofenologico, id_vigor, id_metodo,conductividad_agua, nota_sistema_radicular, id_tiposuelo FROM Calicatas_Nueva WHERE (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
+  let query = `WITH CalicatasFiltradas AS (SELECT id_calicata, fecha, gen_fundo, gen_campo, id_variedad, gen_cuartel, hilera, numplanta, id_estadofenologico, id_vigor, id_metodo,conductividad_agua, nota_sistema_radicular, id_tiposuelo FROM Calicatas_Nueva c WHERE (@gen_especie IS NULL OR EXISTS (SELECT 1 FROM GEN_VARIEDAD gv_filter JOIN GEN_ESPECIE ge_filter ON ge_filter.Gen_especie = gv_filter.gen_especie WHERE gv_filter.gen_variedad = c.id_variedad AND ge_filter.Gen_especie = @gen_especie AND ge_filter.estado = 1)) AND (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
   if (fecha_inicio) { query += ' AND fecha >= @fecha_inicio'; request.input('fecha_inicio', sql.Date, fecha_inicio); }
   if (fecha_fin) { query += ' AND fecha <= @fecha_fin'; request.input('fecha_fin', sql.Date, fecha_fin); }
   query += `) SELECT CF.fecha, CF.id_calicata, GF.Nombre AS nombre_fundo, GC.Nombre AS nombre_campo, GV.Nombre AS nombre_variedad, GQ.CODIGO AS codigo_cuartel, CF.hilera, CF.numplanta, CF.conductividad_agua, CF.nota_sistema_radicular, TS.nomtiposuelo AS tipo_suelo, EF.nom_estadofenologico, V.nombre_vigor, M.nombre_metodo, JSON_QUERY((SELECT P.rango_profundidad AS profundidad, LP.nombre_lado AS lado, DC.humedad, DC.ph, DC.conductividad_electrica FROM DatosCalicata DC JOIN LadoPlanta LP ON DC.id_lado = LP.id_lado JOIN Profundidad P ON DC.id_profundidad = P.id_profundidad WHERE DC.id_calicata = CF.id_calicata FOR JSON PATH)) AS datos FROM CalicatasFiltradas CF JOIN GEN_FUNDO GF ON CF.gen_fundo = GF.Gen_Fundo JOIN GEN_CAMPO GC ON CF.gen_campo = GC.Gen_Campo JOIN GEN_VARIEDAD GV ON CF.id_variedad = GV.gen_variedad JOIN GEN_CUARTEL GQ ON CF.gen_cuartel = GQ.GEN_CUARTEL JOIN vigor_planta V ON CF.id_vigor = V.id_vigor JOIN Metodo M ON CF.id_metodo = M.id_metodo JOIN estado_fenologico EF ON CF.id_estadofenologico = EF.id_estadofenologico LEFT JOIN TipoSuelo TS ON CF.id_tiposuelo = TS.id_tiposuelo ORDER BY CF.fecha DESC OFFSET ${(pagina - 1) * limite} ROWS FETCH NEXT ${limite} ROWS ONLY;`;
   const result = await request.query(query);
-  const totalRequest = pool.request().input('gen_fundo', sql.Int, gen_fundo).input('gen_campo', sql.Int, gen_campo || null).input('id_variedad', sql.Int, id_variedad || null).input('gen_cuartel', sql.Int, gen_cuartel || null);
-  let totalQuery = `SELECT COUNT(*) AS total FROM Calicatas_Nueva WHERE (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
+  const totalRequest = pool.request().input('gen_especie', sql.Int, gen_especie || null).input('gen_fundo', sql.Int, gen_fundo || null).input('gen_campo', sql.Int, gen_campo || null).input('id_variedad', sql.Int, id_variedad || null).input('gen_cuartel', sql.Int, gen_cuartel || null);
+  let totalQuery = `SELECT COUNT(*) AS total FROM Calicatas_Nueva c WHERE (@gen_especie IS NULL OR EXISTS (SELECT 1 FROM GEN_VARIEDAD gv_filter JOIN GEN_ESPECIE ge_filter ON ge_filter.Gen_especie = gv_filter.gen_especie WHERE gv_filter.gen_variedad = c.id_variedad AND ge_filter.Gen_especie = @gen_especie AND ge_filter.estado = 1)) AND (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
   if (fecha_inicio) { totalQuery += ' AND fecha >= @fecha_inicio'; totalRequest.input('fecha_inicio', sql.Date, fecha_inicio); }
   if (fecha_fin) { totalQuery += ' AND fecha <= @fecha_fin'; totalRequest.input('fecha_fin', sql.Date, fecha_fin); }
   const totalResult = await totalRequest.query(totalQuery);
