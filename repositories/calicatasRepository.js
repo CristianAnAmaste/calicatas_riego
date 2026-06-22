@@ -764,6 +764,206 @@ async function getReporteGeneralData(filters = {}) {
   return { rows: result.recordset, total: totalResult.recordset[0].total };
 }
 
+function createCantidadCalicatasRequest(pool, filters) {
+  return pool.request()
+    .input('temporada', sql.VarChar(9), filters.temporada)
+    .input('zona', sql.VarChar(10), filters.zona)
+    .input('fecha_desde', sql.Date, filters.fechaDesde)
+    .input('fecha_hasta', sql.Date, filters.fechaHasta)
+    .input('gen_fundo', sql.Int, filters.genFundo)
+    .input('gen_campo', sql.Int, filters.genCampo)
+    .input('id_variedad', sql.Int, filters.idVariedad)
+    .input('gen_cuartel', sql.Int, filters.genCuartel);
+}
+
+async function getReporteCantidadCalicatas(filters) {
+  const pool = await poolPromise;
+  const where = `
+    fecha >= @fecha_desde
+    AND fecha < DATEADD(DAY, 1, @fecha_hasta)
+    AND (
+      (@zona = 'COPIAPO' AND gen_fundo <> 35)
+      OR (@zona = 'VICUNA' AND gen_fundo = 35)
+    )
+    AND (@gen_fundo IS NULL OR gen_fundo = @gen_fundo)
+    AND (@gen_campo IS NULL OR gen_campo = @gen_campo)
+    AND (@id_variedad IS NULL OR id_variedad = @id_variedad)
+    AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)
+  `;
+
+  const detalleQuery = `
+    WITH Agrupado AS (
+      SELECT
+        @temporada AS temporada,
+        gen_fundo,
+        nombre_fundo,
+        gen_campo,
+        nombre_campo,
+        id_variedad,
+        nombre_variedad,
+        gen_cuartel,
+        nombre_cuartel,
+        COUNT(DISTINCT id_calicata) AS cantidad_calicatas
+      FROM VW_Calicatas_PBI
+      WHERE ${where}
+      GROUP BY
+        gen_fundo,
+        nombre_fundo,
+        gen_campo,
+        nombre_campo,
+        id_variedad,
+        nombre_variedad,
+        gen_cuartel,
+        nombre_cuartel
+    )
+    SELECT *
+    FROM Agrupado
+    ORDER BY
+      cantidad_calicatas DESC,
+      nombre_fundo ASC,
+      nombre_campo ASC,
+      nombre_variedad ASC,
+      nombre_cuartel ASC;
+  `;
+
+  const resumenQuery = `
+    SELECT
+      COUNT(DISTINCT id_calicata) AS total_calicatas,
+      COUNT(DISTINCT gen_fundo) AS total_fundos,
+      COUNT(DISTINCT gen_campo) AS total_campos,
+      COUNT(DISTINCT id_variedad) AS total_variedades,
+      COUNT(DISTINCT gen_cuartel) AS total_cuarteles
+    FROM VW_Calicatas_PBI
+    WHERE ${where};
+  `;
+
+  const [detalleResult, resumenResult] = await Promise.all([
+    createCantidadCalicatasRequest(pool, filters).query(detalleQuery),
+    createCantidadCalicatasRequest(pool, filters).query(resumenQuery),
+  ]);
+
+  const rows = detalleResult.recordset;
+  const resumen = resumenResult.recordset[0] || {
+    total_calicatas: 0,
+    total_fundos: 0,
+    total_campos: 0,
+    total_variedades: 0,
+    total_cuarteles: 0,
+  };
+  const sumaAgrupada = rows.reduce((total, row) => total + Number(row.cantidad_calicatas || 0), 0);
+
+  return {
+    rows,
+    resumen,
+    validacion: {
+      suma_agrupada: sumaAgrupada,
+      total_calicatas: Number(resumen.total_calicatas || 0),
+      coincide: sumaAgrupada === Number(resumen.total_calicatas || 0),
+    },
+  };
+}
+
+async function getTemporadasReporteCantidad(zona) {
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('zona', sql.VarChar(10), zona)
+    .input('fecha_minima', sql.Date, '2025-04-28')
+    .query(`
+      WITH Temporadas AS (
+        SELECT DISTINCT
+          CASE
+            WHEN MONTH(fecha) > 4 OR (MONTH(fecha) = 4 AND DAY(fecha) >= 28)
+              THEN YEAR(fecha)
+            ELSE YEAR(fecha) - 1
+          END AS anio_inicio
+        FROM VW_Calicatas_PBI
+        WHERE fecha >= @fecha_minima
+          AND (
+            (@zona = 'COPIAPO' AND gen_fundo <> 35)
+            OR (@zona = 'VICUNA' AND gen_fundo = 35)
+          )
+      )
+      SELECT
+        anio_inicio,
+        CONCAT(anio_inicio, '-', anio_inicio + 1) AS temporada
+      FROM Temporadas
+      WHERE anio_inicio >= 2025
+      ORDER BY anio_inicio;
+    `);
+
+  return result.recordset.map(row => ({
+    value: String(row.temporada),
+    fechaInicio: `${row.anio_inicio}-04-28`,
+    fechaFinInclusiva: `${Number(row.anio_inicio) + 1}-04-27`,
+    fechaFinExclusiva: `${Number(row.anio_inicio) + 1}-04-28`,
+  }));
+}
+
+async function getOpcionesReporteCantidad(filters) {
+  const pool = await poolPromise;
+  const createRequest = () => pool.request()
+    .input('zona', sql.VarChar(10), filters.zona)
+    .input('fecha_desde', sql.Date, filters.fechaDesde)
+    .input('fecha_hasta', sql.Date, filters.fechaHasta)
+    .input('gen_fundo', sql.Int, filters.genFundo)
+    .input('gen_campo', sql.Int, filters.genCampo)
+    .input('id_variedad', sql.Int, filters.idVariedad);
+  const baseWhere = `
+    fecha >= @fecha_desde
+    AND fecha < DATEADD(DAY, 1, @fecha_hasta)
+    AND (
+      (@zona = 'COPIAPO' AND gen_fundo <> 35)
+      OR (@zona = 'VICUNA' AND gen_fundo = 35)
+    )
+  `;
+
+  const [fundosResult, camposResult, variedadesResult, cuartelesResult] = await Promise.all([
+    createRequest().query(`
+      SELECT DISTINCT gen_fundo AS id_fundo, nombre_fundo
+      FROM VW_Calicatas_PBI
+      WHERE ${baseWhere}
+      ORDER BY nombre_fundo;
+    `),
+    createRequest().query(`
+      SELECT DISTINCT gen_campo AS id_campo, nombre_campo
+      FROM VW_Calicatas_PBI
+      WHERE ${baseWhere}
+        AND @gen_fundo IS NOT NULL
+        AND gen_fundo = @gen_fundo
+      ORDER BY nombre_campo;
+    `),
+    createRequest().query(`
+      SELECT DISTINCT id_variedad, nombre_variedad
+      FROM VW_Calicatas_PBI
+      WHERE ${baseWhere}
+        AND @gen_fundo IS NOT NULL
+        AND @gen_campo IS NOT NULL
+        AND gen_fundo = @gen_fundo
+        AND gen_campo = @gen_campo
+      ORDER BY nombre_variedad;
+    `),
+    createRequest().query(`
+      SELECT DISTINCT gen_cuartel AS id_cuartel, nombre_cuartel
+      FROM VW_Calicatas_PBI
+      WHERE ${baseWhere}
+        AND @gen_fundo IS NOT NULL
+        AND @gen_campo IS NOT NULL
+        AND @id_variedad IS NOT NULL
+        AND gen_fundo = @gen_fundo
+        AND gen_campo = @gen_campo
+        AND id_variedad = @id_variedad
+      ORDER BY nombre_cuartel;
+    `),
+  ]);
+
+  return {
+    fundos: fundosResult.recordset,
+    campos: camposResult.recordset,
+    variedades: variedadesResult.recordset,
+    cuarteles: cuartelesResult.recordset,
+  };
+}
+
 module.exports = {
   getLogoBase64,
   insertMultipleDatosCalicata,
@@ -784,5 +984,8 @@ module.exports = {
   getCalicataPdfData,
   getFundosReporteGeneral,
   getOpcionesReporteGeneral,
-  getReporteGeneralData
+  getReporteGeneralData,
+  getReporteCantidadCalicatas,
+  getTemporadasReporteCantidad,
+  getOpcionesReporteCantidad
 };

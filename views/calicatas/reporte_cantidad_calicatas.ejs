@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <%- include('shared/_head', {
+    title: 'Cantidad de calicatas',
+    stylesheet: '/css/calicatas-theme.css'
+  }) %>
+</head>
+<body class="calicatas-page">
+  <main class="container my-4 my-lg-5">
+    <section class="calicatas-card p-3 p-md-4">
+      <header class="calicatas-header text-center mb-4">
+        <img src="/images/LOGOATACAMAverde.png" alt="Logo Atacama" class="calicatas-logo mb-3">
+        <h1 class="h2 calicatas-title mb-2">Cantidad de calicatas</h1>
+        <p class="calicatas-muted mb-0">
+          Avance por Fundo, Campo, Variedad y Cuartel para la temporada seleccionada.
+        </p>
+      </header>
+
+      <form method="GET" action="/calicatas/reporte-cantidad" id="cantidadCalicatasFiltros" class="calicatas-section mb-4">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6 col-xl-3">
+            <label for="temporada" class="form-label">Temporada</label>
+            <select id="temporada" name="temporada" class="form-select">
+              <% if (temporadas.length === 0) { %>
+                <option value="">Sin temporadas con datos</option>
+              <% } %>
+              <% temporadas.forEach(item => { %>
+                <option value="<%= item.value %>" data-fecha-desde="<%= item.fechaInicio %>" data-fecha-hasta="<%= item.fechaFinInclusiva %>" <%= selected.temporada === item.value ? 'selected' : '' %>>
+                  <%= item.value %>
+                </option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="fecha_desde" class="form-label">Fecha desde</label>
+            <input type="date" id="fecha_desde" name="fecha_desde" class="form-control" value="<%= selected.fecha_desde %>" min="<%= temporada ? temporada.fechaInicio : '' %>" max="<%= temporada ? temporada.fechaFinInclusiva : '' %>">
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="fecha_hasta" class="form-label">Fecha hasta</label>
+            <input type="date" id="fecha_hasta" name="fecha_hasta" class="form-control" value="<%= selected.fecha_hasta %>" min="<%= temporada ? temporada.fechaInicio : '' %>" max="<%= temporada ? temporada.fechaFinInclusiva : '' %>">
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="zona" class="form-label">Zona</label>
+            <select id="zona" name="zona" class="form-select">
+              <option value="COPIAPO" <%= selected.zona === 'COPIAPO' ? 'selected' : '' %>>Copiapó</option>
+              <option value="VICUNA" <%= selected.zona === 'VICUNA' ? 'selected' : '' %>>Vicuña</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-3 align-items-end mt-1">
+          <div class="col-md-6 col-xl-3">
+            <label for="gen_fundo" class="form-label">Fundo</label>
+            <select id="gen_fundo" name="gen_fundo" class="form-select report-filter-select">
+              <option value="">Todos los fundos</option>
+              <% opciones.fundos.forEach(fundo => { %>
+                <option value="<%= fundo.id_fundo %>" <%= String(selected.gen_fundo) === String(fundo.id_fundo) ? 'selected' : '' %>>
+                  <%= fundo.nombre_fundo %>
+                </option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="gen_campo" class="form-label">Campo</label>
+            <select id="gen_campo" name="gen_campo" class="form-select report-filter-select" <%= opciones.campos.length ? '' : 'disabled' %>>
+              <option value="">Todos los campos</option>
+              <% opciones.campos.forEach(campo => { %>
+                <option value="<%= campo.id_campo %>" <%= String(selected.gen_campo) === String(campo.id_campo) ? 'selected' : '' %>><%= campo.nombre_campo %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="id_variedad" class="form-label">Variedad</label>
+            <select id="id_variedad" name="id_variedad" class="form-select report-filter-select" <%= opciones.variedades.length ? '' : 'disabled' %>>
+              <option value="">Todas las variedades</option>
+              <% opciones.variedades.forEach(variedad => { %>
+                <option value="<%= variedad.id_variedad %>" <%= String(selected.id_variedad) === String(variedad.id_variedad) ? 'selected' : '' %>><%= variedad.nombre_variedad %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label for="gen_cuartel" class="form-label">Cuartel</label>
+            <select id="gen_cuartel" name="gen_cuartel" class="form-select report-filter-select" <%= opciones.cuarteles.length ? '' : 'disabled' %>>
+              <option value="">Todos los cuarteles</option>
+              <% opciones.cuarteles.forEach(cuartel => { %>
+                <option value="<%= cuartel.id_cuartel %>" <%= String(selected.gen_cuartel) === String(cuartel.id_cuartel) ? 'selected' : '' %>><%= cuartel.nombre_cuartel %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div class="calicatas-actions mt-4">
+          <button type="submit" class="btn btn-success">Buscar</button>
+          <a href="/calicatas/reporte-cantidad" class="btn btn-outline-secondary">Limpiar</a>
+          <a href="<%= exportUrl %>" class="btn btn-outline-success <%= temporada ? '' : 'disabled' %>" <%- temporada ? '' : 'aria-disabled="true" tabindex="-1"' %>>Exportar a Excel</a>
+          <a href="<%= exportPdfUrl %>" class="btn btn-outline-danger <%= temporada ? '' : 'disabled' %>" <%- temporada ? '' : 'aria-disabled="true" tabindex="-1"' %>>Exportar PDF</a>
+          <a href="<%= usuario && usuario.es_admin ? '/menu' : '/calicatas/menu' %>" class="btn btn-outline-secondary">Volver al Menú</a>
+        </div>
+      </form>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg">
+          <div class="calicatas-summary-card">
+            <span>Total calicatas</span>
+            <strong><%= resumen.total_calicatas || 0 %></strong>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="calicatas-summary-card">
+            <span>Total fundos</span>
+            <strong><%= resumen.total_fundos || 0 %></strong>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="calicatas-summary-card">
+            <span>Total campos</span>
+            <strong><%= resumen.total_campos || 0 %></strong>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="calicatas-summary-card">
+            <span>Total variedades</span>
+            <strong><%= resumen.total_variedades || 0 %></strong>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="calicatas-summary-card">
+            <span>Total cuarteles</span>
+            <strong><%= resumen.total_cuarteles || 0 %></strong>
+          </div>
+        </div>
+      </div>
+
+      <% if (!validacion.coincide) { %>
+        <div class="alert alert-warning" role="alert">
+          La suma agrupada (<%= validacion.suma_agrupada %>) no coincide con el total único (<%= validacion.total_calicatas %>).
+        </div>
+      <% } %>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 calicatas-title mb-1">Detalle por ubicación</h2>
+          <p class="calicatas-muted small mb-0">
+            <% if (temporada) { %>
+              Temporada <%= temporada.value %>: desde <%= selected.fecha_desde %> hasta <%= selected.fecha_hasta %>.
+            <% } else { %>
+              No existen temporadas con datos para la zona seleccionada.
+            <% } %>
+          </p>
+        </div>
+        <span class="badge calicatas-season-badge"><%= pagination.totalItems %> agrupaciones</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover calicatas-table calicatas-report-table">
+          <thead>
+            <tr>
+              <th>Temporada</th>
+              <th>Fundo</th>
+              <th>Campo</th>
+              <th>Variedad</th>
+              <th>Cuartel</th>
+              <th class="text-end">Cantidad de calicatas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (rows.length === 0) { %>
+              <tr>
+                <td colspan="6" class="text-center calicatas-muted py-4">No hay calicatas para los filtros seleccionados.</td>
+              </tr>
+            <% } %>
+            <% rows.forEach(row => { %>
+              <tr>
+                <td><%= row.temporada %></td>
+                <td><%= row.nombre_fundo %></td>
+                <td><%= row.nombre_campo %></td>
+                <td><%= row.nombre_variedad %></td>
+                <td><%= row.nombre_cuartel %></td>
+                <td class="text-end fw-semibold"><%= row.cantidad_calicatas %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (pagination.totalItems > 0) { %>
+        <p class="calicatas-muted small text-center mt-3 mb-2">
+          Mostrando <%= pagination.startItem %> a <%= pagination.endItem %> de <%= pagination.totalItems %> agrupaciones.
+        </p>
+      <% } %>
+      <%- include('shared/_paginacion', { pagination }) %>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const form = document.getElementById('cantidadCalicatasFiltros');
+      const temporada = document.getElementById('temporada');
+      const fechaDesde = document.getElementById('fecha_desde');
+      const fechaHasta = document.getElementById('fecha_hasta');
+      const zona = document.getElementById('zona');
+      const fundo = document.getElementById('gen_fundo');
+      const campo = document.getElementById('gen_campo');
+      const variedad = document.getElementById('id_variedad');
+      const cuartel = document.getElementById('gen_cuartel');
+
+      function resetSelect(select, placeholder) {
+        select.innerHTML = `<option value="">${placeholder}</option>`;
+        select.disabled = true;
+      }
+
+      function fillSelect(select, rows, valueKey, textKey, placeholder, selectedValue) {
+        select.innerHTML = `<option value="">${placeholder}</option>`;
+        rows.forEach(row => {
+          const option = document.createElement('option');
+          option.value = row[valueKey];
+          option.textContent = row[textKey];
+          option.selected = String(row[valueKey]) === String(selectedValue || '');
+          select.appendChild(option);
+        });
+        select.disabled = rows.length === 0;
+      }
+
+      async function refreshOptions() {
+        const params = new URLSearchParams({
+          temporada: temporada.value,
+          fecha_desde: fechaDesde.value,
+          fecha_hasta: fechaHasta.value,
+          zona: zona.value,
+          gen_fundo: fundo.value,
+          gen_campo: campo.value,
+          id_variedad: variedad.value,
+          gen_cuartel: cuartel.value,
+        });
+        const response = await fetch(`/calicatas/reporte-cantidad/opciones?${params.toString()}`);
+        if (!response.ok) throw new Error('No fue posible cargar los filtros del reporte.');
+        const data = await response.json();
+        fillSelect(fundo, data.fundos || [], 'id_fundo', 'nombre_fundo', 'Todos los fundos', fundo.value);
+        fillSelect(campo, data.campos || [], 'id_campo', 'nombre_campo', 'Todos los campos', campo.value);
+        fillSelect(variedad, data.variedades || [], 'id_variedad', 'nombre_variedad', 'Todas las variedades', variedad.value);
+        fillSelect(cuartel, data.cuarteles || [], 'id_cuartel', 'nombre_cuartel', 'Todos los cuarteles', cuartel.value);
+      }
+
+      function submitScopeChange() {
+        fundo.value = '';
+        resetSelect(campo, 'Todos los campos');
+        resetSelect(variedad, 'Todas las variedades');
+        resetSelect(cuartel, 'Todos los cuarteles');
+        form.submit();
+      }
+
+      async function refreshDateScope() {
+        fundo.value = '';
+        campo.value = '';
+        variedad.value = '';
+        cuartel.value = '';
+        await refreshOptions();
+      }
+
+      function applySeasonDates() {
+        const option = temporada.options[temporada.selectedIndex];
+        const start = option?.dataset.fechaDesde || '';
+        const end = option?.dataset.fechaHasta || '';
+        if (!start || !end) return;
+
+        fechaDesde.value = start;
+        fechaDesde.min = start;
+        fechaDesde.max = end;
+        fechaHasta.value = end;
+        fechaHasta.min = start;
+        fechaHasta.max = end;
+      }
+
+      temporada.addEventListener('change', function () {
+        applySeasonDates();
+        submitScopeChange();
+      });
+      zona.addEventListener('change', submitScopeChange);
+      fechaDesde.addEventListener('change', async function () {
+        fechaHasta.min = fechaDesde.value || fechaHasta.min;
+        if (fechaHasta.value && fechaDesde.value > fechaHasta.value) fechaHasta.value = fechaDesde.value;
+        await refreshDateScope();
+      });
+      fechaHasta.addEventListener('change', async function () {
+        fechaDesde.max = fechaHasta.value || fechaDesde.max;
+        if (fechaDesde.value && fechaHasta.value < fechaDesde.value) fechaDesde.value = fechaHasta.value;
+        await refreshDateScope();
+      });
+      fundo.addEventListener('change', async function () {
+        campo.value = '';
+        variedad.value = '';
+        cuartel.value = '';
+        await refreshOptions();
+      });
+      campo.addEventListener('change', async function () {
+        variedad.value = '';
+        cuartel.value = '';
+        await refreshOptions();
+      });
+      variedad.addEventListener('change', async function () {
+        cuartel.value = '';
+        await refreshOptions();
+      });
+
+    });
+  </script>
+</body>
+</html>

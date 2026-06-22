@@ -164,6 +164,65 @@ Scripts disponibles
 npm run dev     # Ejecuta en modo desarrollo con nodemon
 npm start       # Ejecuta en modo producción
 
+## Informe de cantidad de calicatas
+
+El modulo **Cantidad de calicatas** es un reporte general de la empresa. Muestra
+el avance agrupado por Fundo, Campo, Variedad y Cuartel y permite segmentar los
+resultados por zona operativa. No es un reporte exclusivo de Copiapo ni de
+Vicuna: ambas zonas permanecen disponibles mediante el filtro Zona.
+
+- Ruta: `GET /calicatas/reporte-cantidad`
+- Exportacion: `GET /calicatas/reporte-cantidad/excel`
+- Exportacion PDF: `GET /calicatas/reporte-cantidad/pdf`
+- Filtros: Temporada, Fecha desde, Fecha hasta, Zona, Fundo, Campo, Variedad y Cuartel.
+- Fuente: `VW_Calicatas_PBI`.
+
+`VW_Calicatas_PBI` es una vista SQL existente, no una tabla fisica. Este modulo
+solo la consulta, no la modifica, y cuenta calicatas unicas mediante
+`COUNT(DISTINCT id_calicata)`.
+
+Las temporadas se obtienen dinamicamente desde `VW_Calicatas_PBI` y el selector
+solo muestra temporadas con datos desde `2025-2026` en adelante. Cada temporada
+comprende desde el 28 de abril del ano inicial, inclusive, hasta el 28 de abril
+del ano siguiente, exclusivo.
+
+La temporada sigue siendo el marco principal del reporte. Los filtros Fecha
+desde y Fecha hasta permiten acotar el analisis dentro de sus limites. Si se
+omiten o exceden la temporada, el backend normaliza el rango al periodo valido.
+La fecha hasta es inclusiva para el usuario y se transforma en SQL a fin
+exclusiva mediante `fecha < DATEADD(DAY, 1, @fecha_hasta)`.
+
+El filtro temporal de Zona se aplica en todas las consultas del modulo:
+
+- `COPIAPO`: incluye fundos con `gen_fundo <> 35`.
+- `VICUNA`: incluye solamente `gen_fundo = 35`.
+
+Este filtro es una solucion temporal hasta implementar alcance por zona asociado
+a usuarios o permisos.
+
+El detalle se ordena por cantidad de calicatas de mayor a menor y luego por
+Fundo, Campo, Variedad y Cuartel. La pantalla muestra 15 agrupaciones por pagina.
+Los indicadores se calculan sobre el resultado filtrado completo y las
+exportaciones Excel y PDF incluyen todas las agrupaciones, sin paginacion.
+Pantalla, Excel, PDF y filtros dependientes usan el mismo rango de fechas
+normalizado y siguen consultando la vista SQL `VW_Calicatas_PBI`.
+
+Validacion del total para Copiapo en la temporada inicial:
+
+```sql
+SELECT COUNT(DISTINCT id_calicata) AS total_calicatas
+FROM VW_Calicatas_PBI
+WHERE fecha >= '2025-04-28'
+  AND fecha < '2026-04-28'
+  AND gen_fundo <> 35;
+```
+
+Para validar Vicuna, usar el mismo rango con `gen_fundo = 35`. Una temporada sin
+filas para la zona seleccionada no debe aparecer en el selector.
+
+El repository tambien compara la suma de las agrupaciones con el total unico y
+la vista muestra una advertencia si ambos valores no coinciden.
+
 Archivos destacados
 Archivo	Descripción
 calicatasModels.js	Funciones para CRUD de calicatas y carga de combos dinámicos.

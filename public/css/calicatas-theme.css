@@ -223,6 +223,38 @@ body.calicatas-page {
   vertical-align: top;
 }
 
+.calicatas-page .calicatas-summary-card {
+  height: 100%;
+  padding: 1rem;
+  text-align: center;
+  background: var(--calicatas-surface-soft);
+  border: 1px solid var(--calicatas-border);
+  border-radius: 12px;
+}
+
+.calicatas-page .calicatas-summary-card span {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--calicatas-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.calicatas-page .calicatas-summary-card strong {
+  color: var(--calicatas-primary-dark);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.calicatas-page .calicatas-season-badge {
+  padding: 0.55rem 0.75rem;
+  background: #e1eee4;
+  color: #245b37;
+  border: 1px solid #c9d9cc;
+}
+
 .calicatas-page .calicatas-table > tbody > tr:hover > td {
   background-color: #f5f9f4;
 }

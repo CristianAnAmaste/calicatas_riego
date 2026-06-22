@@ -39,6 +39,10 @@ router.get('/downloadPDF/:idCalicata', calicatasReportesController.downloadCalic
 router.get('/reporteGeneral', ensureAuthenticated, calicatasReportesController.showReporteGeneral);
 router.get('/getOpcionesReporteGeneral', ensureAuthenticated, calicatasReportesController.getOpcionesReporteGeneral);
 router.get('/getReporteGeneral', ensureAuthenticated, calicatasReportesController.getReporteGeneral);
+router.get('/reporte-cantidad', ensureAuthenticated, calicatasReportesController.showReporteCantidadCalicatas);
+router.get('/reporte-cantidad/excel', ensureAuthenticated, calicatasReportesController.exportReporteCantidadCalicatasExcel);
+router.get('/reporte-cantidad/pdf', ensureAuthenticated, calicatasReportesController.exportReporteCantidadCalicatasPdf);
+router.get('/reporte-cantidad/opciones', ensureAuthenticated, calicatasReportesController.getOpcionesReporteCantidadCalicatas);
 
 router.get('/confirmacion/:id_calicata', ensureAuthenticated, calicatasController.showConfirmacion);
 router.post('/insertCalicata', upload.single('imagen'), calicatasController.insertCalicata);
