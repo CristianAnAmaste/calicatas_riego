@@ -24,6 +24,7 @@ router.get('/getVariedades/:idCampo', calicatasController.getVariedadesPorCampo)
 router.get('/getCuarteles/:fundo/:campo/:variedad', calicatasController.getCuarteles);
 router.get('/getVigor', calicatasController.getVigor);
 router.get('/getEstadoFenologico', calicatasController.getEstadoFenologico);
+router.get('/estados-fenologicos', calicatasController.getEstadosFenologicosFiltrados);
 router.get('/getMetodos', calicatasController.getMetodos);
 
 // The former :gen_fundo and :gen_campo declarations used the same Express

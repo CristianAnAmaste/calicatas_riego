@@ -107,6 +107,33 @@ async function getEstadoFenologico(req, res) {
   }
 }
 
+async function getEstadosFenologicosFiltrados(req, res) {
+  try {
+    const { variedad, gen_especie } = req.query;
+    let estadosFenologicos;
+
+    if (variedad) {
+      estadosFenologicos = await calicatasModel.obtenerEstadosFenologicosPorVariedad(variedad);
+    } else if (gen_especie) {
+      estadosFenologicos = await calicatasModel.obtenerEstadosFenologicosPorEspecie(gen_especie);
+    } else {
+      estadosFenologicos = await calicatasModel.obtenerTodosLosEstadosFenologicos();
+    }
+
+    res.json(estadosFenologicos);
+  } catch (err) {
+    console.error('Error obteniendo estados fenologicos filtrados:', err);
+
+    try {
+      const fallbackEstados = await calicatasModel.obtenerTodosLosEstadosFenologicos();
+      return res.json(fallbackEstados);
+    } catch (fallbackErr) {
+      console.error('Error obteniendo fallback de estados fenologicos:', fallbackErr);
+      return res.status(500).json({ error: 'Error obteniendo estados fenologicos.' });
+    }
+  }
+}
+
 async function getMetodos(req, res) {
   try {
     const metodos = await calicatasModel.getMetodos();
@@ -568,6 +595,7 @@ module.exports = {
   getCuarteles,
   getVigor,
   getEstadoFenologico,
+  getEstadosFenologicosFiltrados,
   getMetodos,
   insertCalicata,
   insertDatosCalicata,

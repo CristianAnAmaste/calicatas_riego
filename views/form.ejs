@@ -174,8 +174,8 @@
       <div class="row mb-3">
         <div class="col-md-4">
           <label class="form-label text-success">Estado Fenológico:</label>
-          <select class="form-select" name="estado_fenologico" required>
-            <option value="">Seleccione</option>
+          <select id="estadoFenologicoSelect" class="form-select" name="estado_fenologico" required>
+            <option value="">Seleccione estado fenol&oacute;gico</option>
             <% estadoFenologico.forEach(e => { %>
               <option value="<%= e.id_estadofenologico %>"><%= e.nom_estadofenologico %></option>
             <% }) %>

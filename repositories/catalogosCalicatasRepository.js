@@ -143,9 +143,7 @@ async function getVigor() {
 
 async function getEstadoFenologico() {
   try {
-    const pool = await poolPromise;
-    const result = await pool.request().query('SELECT id_estadofenologico, nom_estadofenologico FROM estado_fenologico');
-    return result.recordset;
+    return obtenerTodosLosEstadosFenologicos();
   } catch (err) {
     console.error('Error obteniendo estado fenológico:', err);
     throw err;
@@ -153,6 +151,84 @@ async function getEstadoFenologico() {
 }
 
 // Obtener todos los métodos
+
+async function obtenerTodosLosEstadosFenologicos() {
+  const pool = await poolPromise;
+  const result = await pool.request().query(`
+    SELECT id_estadofenologico, nom_estadofenologico
+    FROM estado_fenologico
+    ORDER BY nom_estadofenologico
+  `);
+  return result.recordset;
+}
+
+async function obtenerEstadosFenologicosPorEspecie(genEspecie) {
+  const especieId = Number.parseInt(genEspecie, 10);
+
+  if (!Number.isInteger(especieId) || especieId <= 0) {
+    return obtenerTodosLosEstadosFenologicos();
+  }
+
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('gen_especie', sql.Int, especieId)
+    .query(`
+      SELECT
+        ef.id_estadofenologico,
+        ef.nom_estadofenologico,
+        MIN(gfe.orden) AS orden
+      FROM gen_especie_grupo_fenologico gegf
+      INNER JOIN grupo_fenologico gf
+        ON gf.id_grupo_fenologico = gegf.id_grupo_fenologico
+        AND gf.estado = 1
+      INNER JOIN grupo_fenologico_estado gfe
+        ON gfe.id_grupo_fenologico = gf.id_grupo_fenologico
+        AND gfe.estado = 1
+      INNER JOIN estado_fenologico ef
+        ON ef.id_estadofenologico = gfe.id_estadofenologico
+      WHERE gegf.gen_especie = @gen_especie
+        AND gegf.estado = 1
+      GROUP BY ef.id_estadofenologico, ef.nom_estadofenologico
+      ORDER BY
+        CASE WHEN MIN(gfe.orden) IS NULL THEN 1 ELSE 0 END,
+        MIN(gfe.orden),
+        ef.nom_estadofenologico
+    `);
+
+  if (!result.recordset.length) {
+    return obtenerTodosLosEstadosFenologicos();
+  }
+
+  return result.recordset.map(({ id_estadofenologico, nom_estadofenologico }) => ({
+    id_estadofenologico,
+    nom_estadofenologico,
+  }));
+}
+
+async function obtenerEstadosFenologicosPorVariedad(idVariedad) {
+  const variedadId = Number.parseInt(idVariedad, 10);
+
+  if (!Number.isInteger(variedadId) || variedadId <= 0) {
+    return obtenerTodosLosEstadosFenologicos();
+  }
+
+  const pool = await poolPromise;
+  const especieResult = await pool.request()
+    .input('id_variedad', sql.Int, variedadId)
+    .query(`
+      SELECT TOP 1 gen_especie
+      FROM GEN_VARIEDAD
+      WHERE gen_variedad = @id_variedad
+    `);
+
+  const genEspecie = especieResult.recordset[0]?.gen_especie;
+
+  if (!genEspecie) {
+    return obtenerTodosLosEstadosFenologicos();
+  }
+
+  return obtenerEstadosFenologicosPorEspecie(genEspecie);
+}
 
 async function getMetodos() {
   try {
@@ -344,6 +420,9 @@ module.exports = {
   getTipoSuelo,
   getVigor,
   getEstadoFenologico,
+  obtenerTodosLosEstadosFenologicos,
+  obtenerEstadosFenologicosPorEspecie,
+  obtenerEstadosFenologicosPorVariedad,
   getMetodos,
   getFundoById,
   getCampoById,

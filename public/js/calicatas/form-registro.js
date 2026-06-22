@@ -1,6 +1,76 @@
 
+    const estadoFenologicoPlaceholder = 'Seleccione estado fenologico';
+
+    function resetEstadoFenologico(disabled = false) {
+        const estadoSelect = document.getElementById('estadoFenologicoSelect');
+        if (!estadoSelect) return;
+        estadoSelect.innerHTML = `<option value="">${estadoFenologicoPlaceholder}</option>`;
+        estadoSelect.disabled = disabled;
+    }
+
+    function llenarEstadosFenologicos(estados) {
+        const estadoSelect = document.getElementById('estadoFenologicoSelect');
+        if (!estadoSelect) return;
+
+        resetEstadoFenologico(false);
+        estados.forEach(estado => {
+            const option = document.createElement('option');
+            option.value = estado.id_estadofenologico;
+            option.textContent = estado.nom_estadofenologico;
+            estadoSelect.appendChild(option);
+        });
+    }
+
+    async function cargarEstadosFenologicos(idVariedad) {
+        const estadoSelect = document.getElementById('estadoFenologicoSelect');
+        if (!estadoSelect) return;
+
+        resetEstadoFenologico(true);
+        estadoSelect.innerHTML = '<option value="">Cargando estados...</option>';
+
+        try {
+            const response = await fetch(`/calicatas/estados-fenologicos?variedad=${encodeURIComponent(idVariedad)}`, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error(`Error en la respuesta del servidor: ${response.status}`);
+            }
+
+            const estados = await response.json();
+            llenarEstadosFenologicos(Array.isArray(estados) ? estados : []);
+        } catch (error) {
+            console.error('Error cargando estados fenologicos por variedad:', error);
+
+            try {
+                const fallbackResponse = await fetch('/calicatas/getEstadoFenologico', {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                });
+
+                if (!fallbackResponse.ok) {
+                    throw new Error(`Error en fallback de estados: ${fallbackResponse.status}`);
+                }
+
+                const fallbackEstados = await fallbackResponse.json();
+                llenarEstadosFenologicos(Array.isArray(fallbackEstados) ? fallbackEstados : []);
+            } catch (fallbackError) {
+                console.error('Error cargando fallback de estados fenologicos:', fallbackError);
+                resetEstadoFenologico(false);
+            }
+        }
+    }
+
     document.getElementById('fundoSelect').addEventListener('change', async function() {
     const idFundo = this.value;
+    document.getElementById('campoSelect').innerHTML = '<option value="">Seleccione un Campo</option>';
+    document.getElementById('variedadSelect').innerHTML = '<option value="">Seleccione una Variedad</option>';
+    document.getElementById('variedadSelect').disabled = true;
+    document.getElementById('cuartelSelect').innerHTML = '<option value="">Seleccione un Cuartel</option>';
+    document.getElementById('cuartelSelect').disabled = true;
+    resetEstadoFenologico();
+
     if (idFundo) {
         try {
             console.log(`🔍 Solicitando campos para fundo ID: ${idFundo}`);
@@ -42,6 +112,11 @@
 
         document.getElementById('campoSelect').addEventListener('change', async function() {
     const idCampo = this.value;
+    document.getElementById('variedadSelect').innerHTML = '<option value="">Seleccione una Variedad</option>';
+    document.getElementById('cuartelSelect').innerHTML = '<option value="">Seleccione un Cuartel</option>';
+    document.getElementById('cuartelSelect').disabled = true;
+    resetEstadoFenologico();
+
     if (idCampo) {
         try {
             console.log(`📩 Obteniendo variedades para idCampo: ${idCampo}`);
@@ -92,6 +167,8 @@
         try {
             console.log(`📩 Obteniendo cuarteles para Fundo: ${idFundo}, Campo: ${idCampo}, Variedad: ${idVariedad}`);
 
+            await cargarEstadosFenologicos(idVariedad);
+
             const response = await fetch(`/calicatas/getCuarteles/${idFundo}/${idCampo}/${idVariedad}`, {
                 method: 'GET',
                 credentials: 'same-origin'
@@ -132,6 +209,7 @@
     } else {
         document.getElementById('cuartelSelect').innerHTML = '<option value="">Seleccione un Cuartel</option>';
         document.getElementById('cuartelSelect').disabled = true;
+        resetEstadoFenologico();
     }
 });
         
