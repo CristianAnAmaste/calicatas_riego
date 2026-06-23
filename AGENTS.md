@@ -175,6 +175,8 @@ Existe `sql/migrations/001_estados_fenologicos_por_grupo.sql` para crear y pobla
 - Reporte general: `GET /calicatas/reporteGeneral`, vista `views/reporte_general.ejs`, JS `public/js/calicatas/reporte-general.js`.
 - El reporte general ya tiene filtro opcional de especie. Filtra por la relacion `Calicatas_Nueva.id_variedad -> GEN_VARIEDAD.gen_variedad -> GEN_VARIEDAD.gen_especie -> GEN_ESPECIE.Gen_especie`.
 - En reporte general, Excel y PDF se generan en navegador sobre el lote devuelto por `getReporteGeneral`.
+- `getReporteGeneral` ya devuelve `nota_sistema_radicular` y `tipo_suelo`; el tipo de suelo se obtiene con `LEFT JOIN TipoSuelo TS ON CF.id_tiposuelo = TS.id_tiposuelo`.
+- El Excel del reporte general se arma en `public/js/calicatas/reporte-general.js` y expande `dato.datos` a una fila por medicion, repitiendo los datos de cabecera de la calicata en cada fila.
 - Reporte de cantidad: usa `VW_Calicatas_PBI`, temporadas desde 2025-2026, zona `COPIAPO` como `gen_fundo <> 35` y zona `VICUNA` como `gen_fundo = 35`.
 - Panel de alertas: usa consultas en `calicatasRepository.getPanelAlertasData` y reglas en `services/calicataAlertasService.js`.
 

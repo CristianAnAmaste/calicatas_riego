@@ -471,7 +471,7 @@
                 function exportarAExcel(datos, nombreArchivo) {
                     const wb = XLSX.utils.book_new();
                     const wsData = [];
-                    wsData.push(["Fecha", "ID Calicata", "Fundo", "Campo", "Variedad", "Cuartel", "Hilera", "Num_Planta", "Profundidad", "Lado", "Humedad", "pH", "Conductividad"]);
+                    wsData.push(["Fecha", "ID Calicata", "Fundo", "Campo", "Variedad", "Cuartel", "Hilera", "Num_Planta", "Nota Radicular", "Tipo de Suelo", "Profundidad", "Lado", "Humedad", "pH", "Conductividad"]);
                     datos.forEach(dato => {
                     dato.datos.forEach(d => {
                         wsData.push([
@@ -483,6 +483,8 @@
                         dato.codigo_cuartel,
                         dato.hilera || '-',
                         dato.numplanta || '-',
+                        dato.nota_sistema_radicular ?? "-",
+                        dato.tipo_suelo ?? "-",
                         d.profundidad,
                         d.lado,
                         d.humedad ?? "-",
@@ -492,6 +494,12 @@
                     });
                     });
                     const ws = XLSX.utils.aoa_to_sheet(wsData);
+                    ws['!cols'] = [
+                    { wch: 12 }, { wch: 12 }, { wch: 22 }, { wch: 22 }, { wch: 22 },
+                    { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 18 },
+                    { wch: 14 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 15 }
+                    ];
+                    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 0, c: 14 } }) };
                     XLSX.utils.book_append_sheet(wb, ws, "Reporte");
                     XLSX.writeFile(wb, nombreArchivo);
                 }
