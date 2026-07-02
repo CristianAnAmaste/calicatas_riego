@@ -11,6 +11,7 @@ module.exports = {
   countDatosCalicata: calicatasRepository.countDatosCalicata,
   getCalicataById: calicatasRepository.getCalicataById,
   getPreviousCalicataByContext: calicatasRepository.getPreviousCalicataByContext,
+  getCalicataComparisonContext: calicatasRepository.getCalicataComparisonContext,
   getDatosCalicataById: calicatasRepository.getDatosCalicataById,
   getPanelAlertasData: calicatasRepository.getPanelAlertasData,
   getPanelAlertasFilterOptions: calicatasRepository.getPanelAlertasFilterOptions,

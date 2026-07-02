@@ -47,6 +47,11 @@ function mapCalicataToAlertRows(calicata, datos = []) {
     nombre_campo: calicata.campo,
     nombre_variedad: calicata.variedad,
     codigo_cuartel: calicata.cuartel,
+    hilera: calicata.hilera,
+    numplanta: calicata.numplanta,
+    id_metodo: calicata.id_metodo,
+    nombre_metodo: calicata.nombre_metodo,
+    observaciones: calicata.observaciones,
     ph_agua: calicata.ph,
     conductividad_agua: calicata.conductividad_agua,
     nota_sistema_radicular: calicata.nota_sistema_radicular,
@@ -91,11 +96,14 @@ async function getPanelAlertaById(idCalicata) {
 async function enrichAlertasWithComparison(alertas = []) {
   return Promise.all(
     alertas.map(async (calicata) => {
-      const anterior = await calicatasModel.getPreviousCalicataByContext(calicata.id_calicata);
+      const context = await calicatasModel.getCalicataComparisonContext(calicata.id_calicata);
+      const estadoComparacion = calicataAlertasService.buildComparisonState(context || {});
+      const anterior = context?.anterior || null;
 
       if (!anterior) {
         return {
           ...calicata,
+          estadoComparacion,
           comparacionAnterior: null,
         };
       }
@@ -104,10 +112,12 @@ async function enrichAlertasWithComparison(alertas = []) {
 
       return {
         ...calicata,
+        estadoComparacion,
         comparacionAnterior: calicataAlertasService.buildClosestPreviousComparison(
           calicata,
           anterior,
-          datosAnteriores
+          datosAnteriores,
+          context
         ),
       };
     })
@@ -474,6 +484,36 @@ function renderCompactKeyValueGrid(doc, rows = [], options = {}) {
   doc.y = startY + totalHeight + 2;
 }
 
+function renderPdfCommentBlock(doc, label, value) {
+  const availableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const safeValue = String(value ?? '-');
+  const labelHeight = 11;
+  const textHeight = doc.heightOfString(safeValue, {
+    width: availableWidth,
+  });
+
+  ensureDetailPdfSpace(doc, labelHeight + textHeight + 8);
+
+  doc
+    .fillColor('#5d6c63')
+    .font('Helvetica-Bold')
+    .fontSize(8.4)
+    .text(label, doc.page.margins.left, doc.y, {
+      width: availableWidth,
+    });
+
+  doc
+    .moveDown(0.15)
+    .fillColor('#202020')
+    .font('Helvetica')
+    .fontSize(8.7)
+    .text(safeValue, {
+      width: availableWidth,
+    });
+
+  doc.moveDown(0.35);
+}
+
 function renderSummaryRow(doc, leftItem, rightItem, options = {}) {
   const availableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const columnGap = options.columnGap || 16;
@@ -662,16 +702,85 @@ function renderResumenActual(doc, calicata) {
 }
 
 function renderCabeceraComparativa(doc, comparacionAnterior) {
-  drawCompactSectionTitle(doc, 'Cabecera comparativa');
+  drawCompactSectionTitle(
+    doc,
+    'Cabecera comparativa',
+    comparacionAnterior.estado?.pdf || ''
+  );
   renderCompactKeyValueGrid(doc, [
     { label: 'ID actual', value: comparacionAnterior.header.actual.id },
     { label: 'Fecha actual', value: formatDate(comparacionAnterior.header.actual.fecha) },
     { label: 'ID anterior', value: comparacionAnterior.header.anterior.id },
     { label: 'Fecha anterior', value: formatDate(comparacionAnterior.header.anterior.fecha) },
+    { label: 'Metodo actual', value: comparacionAnterior.header.actual.metodo || 'No informado' },
+    { label: 'Metodo anterior', value: comparacionAnterior.header.anterior.metodo || 'No informado' },
+    { label: 'Hilera/planta act.', value: `${comparacionAnterior.header.actual.hilera ?? 'no informada'} / ${comparacionAnterior.header.actual.numplanta ?? 'no informada'}` },
+    { label: 'Hilera/planta ant.', value: `${comparacionAnterior.header.anterior.hilera ?? 'no informada'} / ${comparacionAnterior.header.anterior.numplanta ?? 'no informada'}` },
   ], {
     columns: 2,
     labelWidth: 86,
     rowHeight: 15,
+  });
+
+  if (comparacionAnterior.estado?.advertencia) {
+    drawCompactSectionTitle(doc, 'Advertencia', comparacionAnterior.estado.advertencia);
+  }
+
+  renderPdfCommentBlock(
+    doc,
+    'Comentario aplicación/revisión actual:',
+    comparacionAnterior.header.actual.comentarioTexto
+  );
+  renderPdfCommentBlock(
+    doc,
+    'Comentario aplicación/revisión anterior:',
+    comparacionAnterior.header.anterior.comentarioTexto
+  );
+}
+
+function renderEstadoComparacionSinTabla(doc, estadoComparacion = {}) {
+  drawCompactSectionTitle(
+    doc,
+    estadoComparacion.pdf || 'Sin revision anterior valida.',
+    estadoComparacion.advertencia || estadoComparacion.descripcion || ''
+  );
+
+  if (estadoComparacion.tipo === 'ANTERIOR_CON_METODO_DISTINTO') {
+    renderCompactKeyValueGrid(doc, [
+      { label: 'Metodo actual', value: estadoComparacion.metodoActual || 'No informado' },
+      { label: 'Metodo anterior', value: estadoComparacion.metodoAnterior || 'No informado' },
+      { label: 'Fecha anterior', value: estadoComparacion.fechaAnterior ? formatDate(estadoComparacion.fechaAnterior) : '-' },
+    ], {
+      columns: 1,
+      labelWidth: 98,
+      rowHeight: 15,
+    });
+
+    renderPdfCommentBlock(
+      doc,
+      'Comentario aplicación/revisión anterior encontrada:',
+      estadoComparacion.comentarioAnteriorTexto
+    );
+
+    drawCompactSectionTitle(
+      doc,
+      'Comentario',
+      'La revision anterior encontrada usa un metodo distinto, por lo que no se considera comparacion automatica directa.'
+    );
+  }
+}
+
+function renderAdvertenciaMismoDia(doc, estadoComparacion = {}) {
+  const mismoDia = estadoComparacion.mismoDia;
+  if (!mismoDia?.tieneDuplicados) return;
+
+  drawCompactSectionTitle(doc, 'Advertencia mismo dia', mismoDia.mensaje);
+  mismoDia.puntos.forEach((punto) => {
+    renderPdfCommentBlock(
+      doc,
+      `Punto ${punto.numero}:`,
+      `Hilera ${punto.hileraTexto} / Planta ${punto.plantaTexto}\nComentario: ${punto.comentarioTexto}`
+    );
   });
 }
 
@@ -759,13 +868,10 @@ function drawPanelAlertaComparisonPdf(doc, calicata) {
   doc.moveDown(0.7);
 
   renderResumenActual(doc, calicata);
+  renderAdvertenciaMismoDia(doc, calicata.estadoComparacion || calicata.comparacionAnterior?.estado);
 
   if (!calicata.comparacionAnterior) {
-    drawCompactSectionTitle(
-      doc,
-      'Comparacion con calicata anterior',
-      'No existe una calicata anterior comparable para este fundo, campo, variedad y cuartel.'
-    );
+    renderEstadoComparacionSinTabla(doc, calicata.estadoComparacion);
     return;
   }
 

@@ -406,7 +406,7 @@ function drawTable(title, matrix) {
 
         // Dibujar las tablas
         drawTable("Humedad (%)", humedadMatrix);
-        drawTable("ph (°C)", phMatrix);
+        drawTable("pH", phMatrix);
         drawTable("Conductividad Eléctrica", conductividadMatrix);
 
         // ✅ Mostrar Observaciones al final

@@ -2,6 +2,36 @@ const PROFUNDIDADES_ORDEN = ['020', '2040', '4060', '6080'];
 const LADOS_ORDEN = ['OLR', 'PLT', 'LLR'];
 const DELTA_CONDUCTIVIDAD_ALERTA = 0.6;
 const UMBRAL_NOTA_RADICULAR = 2.5;
+const SIN_COMENTARIO_REGISTRADO = 'Sin comentario registrado';
+
+const COMPARISON_MESSAGES = {
+  EXACTA_HILERA_PLANTA: {
+    etiqueta: 'Exacta: misma hilera/planta y metodo.',
+    descripcion: 'Comparacion exacta: misma hilera, planta y metodo.',
+    pdf: 'Tipo de comparación: exacta por hilera/planta',
+    permiteComparacion: true,
+  },
+  REFERENCIAL_CUARTEL_MISMO_METODO: {
+    etiqueta: 'Referencial por cuartel.',
+    descripcion: 'Comparacion referencial por cuartel: no corresponde a la misma hilera/planta, pero usa el mismo metodo.',
+    advertencia: 'No corresponde a la misma hilera/planta.',
+    pdf: 'Tipo de comparación: referencial por cuartel',
+    permiteComparacion: true,
+  },
+  ANTERIOR_CON_METODO_DISTINTO: {
+    etiqueta: 'Anterior con metodo distinto',
+    descripcion: 'Existe una revision anterior del cuartel, pero fue registrada con otro metodo. No se usa como comparacion automatica directa.',
+    advertencia: 'Existe una revisión anterior del cuartel, pero fue registrada con otro método. No se usa como comparación automática directa.',
+    pdf: 'No comparable automáticamente: método distinto',
+    permiteComparacion: false,
+  },
+  SIN_ANTERIOR_VALIDA: {
+    etiqueta: 'Sin comparacion anterior valida',
+    descripcion: 'Sin revision anterior valida.',
+    pdf: 'Sin revision anterior valida.',
+    permiteComparacion: false,
+  },
+};
 
 function toNumber(value) {
   const parsed = Number(value);
@@ -27,6 +57,21 @@ function formatNullableDisplay(value, formatter = formatNumber) {
   return value === null ? 'N/D' : formatter(value);
 }
 
+function formatComentario(value) {
+  const text = String(value ?? '').trim();
+  return text || SIN_COMENTARIO_REGISTRADO;
+}
+
+function formatHilera(value) {
+  const text = String(value ?? '').trim();
+  return text || 'no informada';
+}
+
+function formatPlanta(value) {
+  const text = String(value ?? '').trim();
+  return text || 'no informada';
+}
+
 function formatDepthLabel(profundidad) {
   return profundidad.replace(/^(\d{1,2})(\d{2})$/, '$1-$2');
 }
@@ -42,6 +87,12 @@ function groupRowsByCalicata(rows = []) {
         fundo: row.nombre_fundo,
         campo: row.nombre_campo,
         cuartel: row.codigo_cuartel,
+        hilera: row.hilera,
+        numplanta: row.numplanta,
+        idMetodo: row.id_metodo,
+        metodo: row.nombre_metodo,
+        observaciones: row.observaciones,
+        comentarioTexto: formatComentario(row.observaciones),
         variedad: row.nombre_variedad,
         phAgua: toNumber(row.ph_agua),
         phAguaTexto: formatNumber(toNumber(row.ph_agua)),
@@ -246,6 +297,11 @@ function buildHeaderComparison(current, previous) {
       campo: current.campo,
       variedad: current.variedad,
       cuartel: current.cuartel,
+      hilera: current.hilera,
+      numplanta: current.numplanta,
+      metodo: current.metodo,
+      comentario: current.observaciones,
+      comentarioTexto: formatComentario(current.observaciones),
     },
     anterior: {
       id: previous.id_calicata,
@@ -254,6 +310,11 @@ function buildHeaderComparison(current, previous) {
       campo: current.campo,
       variedad: current.variedad,
       cuartel: current.cuartel,
+      hilera: previous.hilera,
+      numplanta: previous.numplanta,
+      metodo: previous.nombre_metodo,
+      comentario: previous.observaciones,
+      comentarioTexto: formatComentario(previous.observaciones),
     },
   };
 }
@@ -288,12 +349,45 @@ function buildWaterComparison(current, previous) {
   };
 }
 
-function buildClosestPreviousComparison(current, previous, previousRows = []) {
+function buildComparisonState(context = {}) {
+  const tipo = context.tipoComparacion || 'SIN_ANTERIOR_VALIDA';
+  const message = COMPARISON_MESSAGES[tipo] || COMPARISON_MESSAGES.SIN_ANTERIOR_VALIDA;
+  const anteriorMetodoDistinto = context.anteriorMetodoDistinto || null;
+
+  return {
+    tipo,
+    ...message,
+    metodoActual: context.metodoActual?.nombre_metodo || null,
+    metodoAnterior: anteriorMetodoDistinto?.nombre_metodo || null,
+    fechaAnterior: anteriorMetodoDistinto?.fecha || null,
+    idAnterior: anteriorMetodoDistinto?.id_calicata || null,
+    comentarioAnterior: anteriorMetodoDistinto?.observaciones || null,
+    comentarioAnteriorTexto: formatComentario(anteriorMetodoDistinto?.observaciones),
+    mismoDia: {
+      total: context.mismoDia?.total || 0,
+      puntos: (context.mismoDia?.puntos || []).map((punto, index) => ({
+        id_calicata: punto.id_calicata,
+        numero: index + 1,
+        hilera: punto.hilera,
+        numplanta: punto.numplanta,
+        hileraTexto: formatHilera(punto.hilera),
+        plantaTexto: formatPlanta(punto.numplanta),
+        comentario: punto.observaciones,
+        comentarioTexto: formatComentario(punto.observaciones),
+      })),
+      tieneDuplicados: (context.mismoDia?.total || 0) > 1,
+      mensaje: 'Este cuartel tiene mas de una calicata registrada en la misma fecha. Estas calicatas pertenecen al mismo levantamiento y no se usan como revision anterior entre si.',
+    },
+  };
+}
+
+function buildClosestPreviousComparison(current, previous, previousRows = [], context = {}) {
   if (!previous) return null;
 
   const puntos = buildPointComparisonRows(current.detalleConductividad, previousRows);
 
   return {
+    estado: buildComparisonState(context),
     header: buildHeaderComparison(current, previous),
     agua: buildWaterComparison(current, previous),
     puntos,
@@ -352,9 +446,11 @@ function buildAlertPanel(rows = [], options = {}) {
 module.exports = {
   buildAlertPanel,
   buildClosestPreviousComparison,
+  buildComparisonState,
   normalizeAlertType,
   DELTA_CONDUCTIVIDAD_ALERTA,
   UMBRAL_NOTA_RADICULAR,
   PROFUNDIDADES_ORDEN,
   LADOS_ORDEN,
+  SIN_COMENTARIO_REGISTRADO,
 };

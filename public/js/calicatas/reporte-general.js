@@ -136,6 +136,30 @@
                     return (tipos.length === 3) ? "" : tipos.join(",");
                 }
 
+                function escapeHtml(value) {
+                    return String(value ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
+
+                function valorTabla(value) {
+                    return value === null || value === undefined || value === '' ? '-' : escapeHtml(value);
+                }
+
+                function getColumnasCabeceraReporte() {
+                    const headers = Array.from(document.querySelectorAll('#tablaReporte thead th'));
+                    const datosIndex = headers.findIndex(header => header.id === 'columnaDato');
+                    return datosIndex > 0 ? datosIndex : 11;
+                }
+
+                function textoObservacionCalicata(observaciones) {
+                    const comentario = typeof observaciones === 'string' ? observaciones.trim() : '';
+                    return comentario || 'No hay observaciones.';
+                }
+
                 // Máximo 2 checks
                 tipoDatoChecks.forEach(chk => {
                     chk.addEventListener('change', () => {
@@ -196,24 +220,33 @@
                         exportarBtn.disabled = false;
                         exportarPDF.disabled = false;
 
+                        const columnasCabecera = getColumnasCabeceraReporte();
                         data.forEach(dato => {
                         const row = document.createElement('tr');
+                        const observationRow = document.createElement('tr');
                         row.innerHTML = `
-                            <td>${formatearFecha(dato.fecha)}</td>
-                            <td>${dato.id_calicata}</td>
-                            <td>${dato.nombre_fundo}</td>
-                            <td>${dato.nombre_campo}</td>
-                            <td>${dato.nombre_variedad}</td>
-                            <td>${dato.codigo_cuartel}</td>
-                            <td>${dato.hilera}</td>
-                            <td>${dato.numplanta}</td>
-                            <td>${dato.conductividad_agua ?? '-'}</td>
-                            <td>${dato.nota_sistema_radicular ?? '-'}</td>
-                            <td>${dato.tipo_suelo ?? '-'}</td>
-                            <td>${generarTablaDatos(dato.datos, tipoQuery)}</td>
-                            <td><a href="/calicatas/downloadPDF/${dato.id_calicata}" class="btn btn-warning">Descargar PDF</a></td>
+                            <td>${escapeHtml(formatearFecha(dato.fecha))}</td>
+                            <td>${valorTabla(dato.id_calicata)}</td>
+                            <td>${valorTabla(dato.nombre_fundo)}</td>
+                            <td>${valorTabla(dato.nombre_campo)}</td>
+                            <td>${valorTabla(dato.nombre_variedad)}</td>
+                            <td>${valorTabla(dato.codigo_cuartel)}</td>
+                            <td>${valorTabla(dato.hilera)}</td>
+                            <td>${valorTabla(dato.numplanta)}</td>
+                            <td>${valorTabla(dato.conductividad_agua)}</td>
+                            <td>${valorTabla(dato.nota_sistema_radicular)}</td>
+                            <td>${valorTabla(dato.tipo_suelo)}</td>
+                            <td rowspan="2">${generarTablaDatos(dato.datos, tipoQuery)}</td>
+                            <td rowspan="2" class="text-center align-middle"><a href="/calicatas/downloadPDF/${encodeURIComponent(dato.id_calicata)}" class="btn btn-warning">Descargar PDF</a></td>
+                        `;
+                        observationRow.className = 'fila-observacion-calicata';
+                        observationRow.innerHTML = `
+                            <td colspan="${columnasCabecera}" class="celda-observacion-calicata">
+                                <span class="texto-observacion-calicata"><strong>Observación:</strong> ${escapeHtml(textoObservacionCalicata(dato.observaciones))}</span>
+                            </td>
                         `;
                         tablaBody.appendChild(row);
+                        tablaBody.appendChild(observationRow);
                         });
 
                         exportarBtn.onclick = () => exportarAExcel(data, "reporte_calicatas.xlsx");
@@ -265,7 +298,7 @@
                         lados.forEach(lado => {
                         const fila = datos.find(d => d.profundidad === profundidad && d.lado === lado);
                         const valor = fila?.[tipo] ?? '-';
-                        html += `<td>${valor}</td>`;
+                        html += `<td>${valorTabla(valor)}</td>`;
                         });
                         html += `</tr>`;
                     });
@@ -285,7 +318,7 @@
                                 }
 
                                 const tiposSel = getTiposSeleccionados();
-                                // 2 tipos => busco 3 calicatas por hoja; 1 => 4; 3 => 2
+                                // 1 tipo => 4 calicatas por hoja; 2 => 3; 3 => 2.
                                 const numCalicatasPorHoja = (tiposSel.length === 2) ? 3 : (tiposSel.length === 1 ? 4 : 2);
 
                                 const docDefinition = {
@@ -310,7 +343,11 @@
                                         },
                                         layout: {
                                         hLineWidth: () => 0.5,
-                                        vLineWidth: () => 0.5
+                                        vLineWidth: () => 0.5,
+                                        paddingLeft: () => 1.4,
+                                        paddingRight: () => 1.4,
+                                        paddingTop: () => 0.8,
+                                        paddingBottom: () => 0.8
                                         },
                                         pageBreakBefore: function (currentNode) {
                                         return currentNode.table && currentNode.table.body.length > numCalicatasPorHoja;
@@ -319,12 +356,13 @@
                                     ],
                                     styles: {
                                     header: { fontSize: 13, bold: true, alignment: 'center' },
-                                    tableHeader: { bold: true, alignment: 'center', fontSize: 8.5 },
-                                    tableContent: { alignment: 'center', fontSize: 7.5 },
-                                    datosContent: { fontSize: 7.5, alignment: 'left' }
+                                    tableHeader: { bold: true, alignment: 'center', fontSize: 8.2 },
+                                    tableContent: { alignment: 'center', fontSize: 7.3 },
+                                    datosContent: { fontSize: 7.3, alignment: 'left' },
+                                    observacionContent: { fontSize: 11, alignment: 'left', color: '#2f3b2f', lineHeight: 1.05 }
                                     },
                                     // Más compacto general
-                                    defaultStyle: { fontSize: 7.5, lineHeight: 0.9 },
+                                    defaultStyle: { fontSize: 7.4, lineHeight: 0.88 },
                                     pageSize: 'A4',
                                     pageOrientation: 'landscape',
                                     pageMargins: [8, 8, 8, 10],
@@ -353,12 +391,13 @@
                     { text: 'C.E. Agua', style: 'tableHeader' },
                     { text: 'Nota Rad.', style: 'tableHeader' },
                     { text: 'Tipo Suelo', style: 'tableHeader' },
-                    { text: tiposSel.length === 3 ? 'Datos' : tiposToHeaderLabel(tiposSel), style: 'tableHeader' }
+                    { text: 'Datos', style: 'tableHeader' }
                     ];
 
                     const body = [header];
 
                     ultimoLote.forEach(item => {
+                    const observacion = textoObservacionCalicata(item.observaciones);
                     body.push([
                         { text: formatearFecha(item.fecha), style: 'tableContent' },
                         { text: String(item.id_calicata ?? '-'), style: 'tableContent' },
@@ -372,7 +411,21 @@
                         { text: String(item.nota_sistema_radicular ?? '-'), style: 'tableContent' },
                         { text: String(item.tipo_suelo ?? '-'), style: 'tableContent' },
                         // celda "Datos": stack con mini-tablas por tipo
-                        { stack: buildDatosStackPDF(item.datos, tiposSel), style: 'datosContent' }
+                        { rowSpan: 2, stack: buildDatosStackPDF(item.datos, tiposSel), style: 'datosContent' }
+                    ]);
+                    body.push([
+                        {
+                            colSpan: 11,
+                            style: 'observacionContent',
+                            fillColor: '#f6f2ea',
+                            margin: [2, 1.6, 2, 1.8],
+                            text: [
+                                { text: 'Observación: ', bold: true, color: '#245b37' },
+                                { text: observacion }
+                            ]
+                        },
+                        {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                        {}
                     ]);
                     });
 
@@ -387,20 +440,7 @@
                         const lados = ["OLR", "PLT", "LLR"];
                         const tipos = (tiposSel && tiposSel.length) ? tiposSel : ["humedad", "ph", "conductividad_electrica"];
 
-                        // Con 2 tipos: mostrarlos LADO A LADO en 2 columnas.
-                        if (tipos.length === 2) {
-                            const t1 = tablaTipoPDF(mapNombre[tipos[0]], tipos[0], datos, profundidades, profundidadLabels, lados, /*compacto=*/true);
-                            const t2 = tablaTipoPDF(mapNombre[tipos[1]], tipos[1], datos, profundidades, profundidadLabels, lados, /*compacto=*/true);
-                            return [{
-                            columns: [
-                                { width: '50%', stack: [t1] },
-                                { width: '50%', stack: [t2] }
-                            ],
-                            columnGap: 4
-                            }];
-                        }
-
-                        // 1 o 3 tipos: apiladas
+                        // Las matrices se apilan para mantener ancho y lectura consistentes con 1, 2 o 3 tipos.
                         return tipos.map(tipo => tablaTipoPDF(mapNombre[tipo], tipo, datos, profundidades, profundidadLabels, lados, /*compacto=*/true));
                         }
 
@@ -408,9 +448,11 @@
 
                 // Mini-tabla de un tipo (pH, Humedad o C.E.)
                 function tablaTipoPDF(titulo, key, datos, profundidades, profundidadLabels, lados, compacto) {
-                        const fs = compacto ? 7.2 : 8;             // fuente
-                        const wProf = compacto ? 36 : 40;          // ancho columna "Prof."
-                        const wVal  = compacto ? 24 : 28;          // ancho OLR/PLT/LLR
+                        const fs = compacto ? 7 : 8;               // fuente
+                        const wProf = compacto ? 34 : 40;          // ancho columna "Prof."
+                        const wVal  = compacto ? 23 : 28;          // ancho OLR/PLT/LLR
+                        const tablePaddingAllowance = 12;
+                        const tableWidth = wProf + (wVal * 3) + tablePaddingAllowance;
 
                         // Cabecera (título arriba)
                         const headerTitulo = {
@@ -418,7 +460,7 @@
                             alignment: 'center',
                             bold: true,
                             fontSize: fs,
-                            margin: [0, 0, 0, 1]
+                            margin: [0, 0, 0, 0.4]
                         };
 
                         // Cuerpo de tabla
@@ -444,24 +486,32 @@
 
                         return {
                             margin: [0, 0, 0, 2],
-                            stack: [
-                            headerTitulo,
+                            columns: [
+                            { width: '*', text: '' },
                             {
-                                table: {
-                                headerRows: 1,
-                                widths: [wProf, wVal, wVal, wVal],
-                                body
-                                },
-                                layout: {
-                                hLineWidth: () => 0.3,
-                                vLineWidth: () => 0.3,
-                                paddingLeft:   () => 1.2,
-                                paddingRight:  () => 1.2,
-                                paddingTop:    () => 0.15,
-                                paddingBottom: () => 0.15
+                                width: tableWidth,
+                                stack: [
+                                headerTitulo,
+                                {
+                                    table: {
+                                    headerRows: 1,
+                                    widths: [wProf, wVal, wVal, wVal],
+                                    body
+                                    },
+                                    layout: {
+                                    hLineWidth: () => 0.3,
+                                    vLineWidth: () => 0.3,
+                                    paddingLeft:   () => 1.2,
+                                    paddingRight:  () => 1.2,
+                                    paddingTop:    () => 0.05,
+                                    paddingBottom: () => 0.05
+                                    }
                                 }
-                            }
-                            ]
+                                ]
+                            },
+                            { width: '*', text: '' }
+                            ],
+                            columnGap: 0
                         };
                         }
 

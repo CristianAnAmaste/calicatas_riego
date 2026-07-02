@@ -175,10 +175,13 @@ Existe `sql/migrations/001_estados_fenologicos_por_grupo.sql` para crear y pobla
 - Reporte general: `GET /calicatas/reporteGeneral`, vista `views/reporte_general.ejs`, JS `public/js/calicatas/reporte-general.js`.
 - El reporte general ya tiene filtro opcional de especie. Filtra por la relacion `Calicatas_Nueva.id_variedad -> GEN_VARIEDAD.gen_variedad -> GEN_VARIEDAD.gen_especie -> GEN_ESPECIE.Gen_especie`.
 - En reporte general, Excel y PDF se generan en navegador sobre el lote devuelto por `getReporteGeneral`.
-- `getReporteGeneral` ya devuelve `nota_sistema_radicular` y `tipo_suelo`; el tipo de suelo se obtiene con `LEFT JOIN TipoSuelo TS ON CF.id_tiposuelo = TS.id_tiposuelo`.
+- `getReporteGeneral` ya devuelve `nota_sistema_radicular`, `tipo_suelo` y `observaciones`; el tipo de suelo se obtiene con `LEFT JOIN TipoSuelo TS ON CF.id_tiposuelo = TS.id_tiposuelo`.
+- El PDF del reporte general se arma en `public/js/calicatas/reporte-general.js` con `pdfMake`; muestra las matrices seleccionadas apiladas verticalmente y agrega la observacion bajo las columnas de cabecera de cada calicata sin crear una columna adicional.
 - El Excel del reporte general se arma en `public/js/calicatas/reporte-general.js` y expande `dato.datos` a una fila por medicion, repitiendo los datos de cabecera de la calicata en cada fila.
 - Reporte de cantidad: usa `VW_Calicatas_PBI`, temporadas desde 2025-2026, zona `COPIAPO` como `gen_fundo <> 35` y zona `VICUNA` como `gen_fundo = 35`.
 - Panel de alertas: usa consultas en `calicatasRepository.getPanelAlertasData` y reglas en `services/calicataAlertasService.js`.
+- Panel de alertas: la comparacion anterior usa `calicatasRepository.getCalicataComparisonContext` y no considera calicatas de la misma fecha como revision anterior. La jerarquia es: `EXACTA_HILERA_PLANTA` con mismo metodo, hilera y planta; `REFERENCIAL_CUARTEL_MISMO_METODO` con mismo metodo en el cuartel; `ANTERIOR_CON_METODO_DISTINTO` como advertencia sin comparacion automatica; `SIN_ANTERIOR_VALIDA` sin boton de comparacion. Si hay varias calicatas del mismo cuartel/variedad en la misma fecha, el panel muestra advertencia de mismo levantamiento.
+- Panel de alertas: la comparacion muestra `Calicatas_Nueva.observaciones` como "Comentario aplicacion/revision" para la calicata actual, la anterior valida, la anterior con metodo distinto y las calicatas del mismo dia usadas solo como contexto. Si falta comentario, se muestra "Sin comentario registrado". No se interpreta ni clasifica automaticamente el texto libre de tratamientos.
 
 ## Estados fenologicos por especie/grupo
 

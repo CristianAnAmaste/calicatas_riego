@@ -8,6 +8,7 @@
 <% } %>
 
 <% alertas.forEach(calicata => { %>
+  <% const estadoComparacion = calicata.estadoComparacion || (calicata.comparacionAnterior && calicata.comparacionAnterior.estado) || {}; %>
   <article class="card shadow-sm border-0 mb-4 alert-card">
     <div class="card-body p-4">
       <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
@@ -95,29 +96,72 @@
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="small text-muted">
           Umbral de alerta de conductividad: punto >= agua + 0.60
+          <% if (estadoComparacion.etiqueta) { %>
+            <span class="d-block mt-1">
+              Comparacion: <strong><%= estadoComparacion.etiqueta %></strong>
+            </span>
+          <% } %>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <button
-            class="btn btn-outline-success"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#comparacion-<%= calicata.id_calicata %>"
-            aria-expanded="false"
-            aria-controls="comparacion-<%= calicata.id_calicata %>"
-          >
-            Ver comparacion
-          </button>
+          <% if (estadoComparacion.permiteComparacion) { %>
+            <button
+              class="btn btn-outline-success"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#comparacion-<%= calicata.id_calicata %>"
+              aria-expanded="false"
+              aria-controls="comparacion-<%= calicata.id_calicata %>"
+            >
+              Comparar con revision anterior
+            </button>
+          <% } else { %>
+            <span class="btn btn-outline-secondary disabled" aria-disabled="true">
+              <%= estadoComparacion.etiqueta || 'Sin comparacion anterior valida' %>
+            </span>
+          <% } %>
           <a href="/calicatas/panel-alertas/pdf/<%= calicata.id_calicata %>" class="btn btn-outline-secondary">PDF</a>
         </div>
       </div>
 
+      <% if (estadoComparacion.mismoDia && estadoComparacion.mismoDia.tieneDuplicados) { %>
+        <div class="alert alert-warning small mt-3 mb-0">
+          <div class="fw-semibold mb-1"><%= estadoComparacion.mismoDia.mensaje %></div>
+          <% estadoComparacion.mismoDia.puntos.forEach(punto => { %>
+            <div class="mt-2">
+              <div class="fw-semibold">Punto <%= punto.numero %>:</div>
+              <div>Hilera <%= punto.hileraTexto %> / Planta <%= punto.plantaTexto %></div>
+              <div class="text-break" style="white-space: pre-wrap;">Comentario: <%= punto.comentarioTexto %></div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (!estadoComparacion.permiteComparacion) { %>
+        <div class="border rounded-3 bg-white p-3 text-muted small mt-3">
+          <div class="fw-semibold text-secondary"><%= estadoComparacion.etiqueta || 'Sin comparacion anterior valida' %></div>
+          <div><%= estadoComparacion.advertencia || estadoComparacion.descripcion || 'Sin revision anterior valida.' %></div>
+          <% if (estadoComparacion.tipo === 'ANTERIOR_CON_METODO_DISTINTO') { %>
+            <div class="mt-2">
+              <div>Metodo actual: <strong><%= estadoComparacion.metodoActual || 'No informado' %></strong></div>
+              <div>Metodo anterior encontrado: <strong><%= estadoComparacion.metodoAnterior || 'No informado' %></strong></div>
+              <div>Fecha anterior encontrada: <strong><%= estadoComparacion.fechaAnterior ? formatDateForDisplay(estadoComparacion.fechaAnterior) : '-' %></strong></div>
+              <div class="text-break" style="white-space: pre-wrap;">Comentario aplicación/revisión anterior encontrada: <strong><%= estadoComparacion.comentarioAnteriorTexto %></strong></div>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+
+      <% if (estadoComparacion.permiteComparacion) { %>
       <div class="collapse mt-3" id="comparacion-<%= calicata.id_calicata %>">
         <div class="card border-0 bg-light-subtle">
           <div class="card-body">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
               <div>
                 <h6 class="text-success mb-1">Comparacion con calicata anterior mas proxima</h6>
-                <p class="text-muted small mb-0">Mismo fundo, campo, variedad y cuartel.</p>
+                <p class="text-muted small mb-0"><%= estadoComparacion.descripcion %></p>
+                <% if (estadoComparacion.advertencia) { %>
+                  <p class="text-warning-emphasis small mb-0"><%= estadoComparacion.advertencia %></p>
+                <% } %>
               </div>
             </div>
 
@@ -131,11 +175,23 @@
                         <div class="fw-semibold text-success">Actual</div>
                         <div>ID: <strong><%= calicata.comparacionAnterior.header.actual.id %></strong></div>
                         <div>Fecha: <strong><%= formatDateForDisplay(calicata.comparacionAnterior.header.actual.fecha) %></strong></div>
+                        <div>Hilera / Planta: <strong><%= calicata.comparacionAnterior.header.actual.hilera ?? 'no informada' %> / <%= calicata.comparacionAnterior.header.actual.numplanta ?? 'no informada' %></strong></div>
+                        <div>Metodo: <strong><%= calicata.comparacionAnterior.header.actual.metodo || 'No informado' %></strong></div>
+                        <div class="mt-2">
+                          <div class="fw-semibold">Comentario aplicación/revisión actual:</div>
+                          <div class="text-break" style="white-space: pre-wrap;"><%= calicata.comparacionAnterior.header.actual.comentarioTexto %></div>
+                        </div>
                       </div>
                       <div class="col-md-6">
                         <div class="fw-semibold text-secondary">Anterior</div>
                         <div>ID: <strong><%= calicata.comparacionAnterior.header.anterior.id %></strong></div>
                         <div>Fecha: <strong><%= formatDateForDisplay(calicata.comparacionAnterior.header.anterior.fecha) %></strong></div>
+                        <div>Hilera / Planta: <strong><%= calicata.comparacionAnterior.header.anterior.hilera ?? 'no informada' %> / <%= calicata.comparacionAnterior.header.anterior.numplanta ?? 'no informada' %></strong></div>
+                        <div>Metodo: <strong><%= calicata.comparacionAnterior.header.anterior.metodo || 'No informado' %></strong></div>
+                        <div class="mt-2">
+                          <div class="fw-semibold">Comentario aplicación/revisión anterior:</div>
+                          <div class="text-break" style="white-space: pre-wrap;"><%= calicata.comparacionAnterior.header.anterior.comentarioTexto %></div>
+                        </div>
                       </div>
                       <div class="col-12">
                         <hr class="my-2">
@@ -223,6 +279,7 @@
           </div>
         </div>
       </div>
+      <% } %>
     </div>
   </article>
 <% }) %>

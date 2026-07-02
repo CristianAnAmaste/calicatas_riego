@@ -268,12 +268,15 @@ async function getCalicataById(id_calicata) {
             c.observaciones,
             c.ph,
             c.conductividad_agua,
-            c.nota_sistema_radicular
+            c.nota_sistema_radicular,
+            c.id_metodo,
+            m.nombre_metodo
           FROM Calicatas_Nueva c
           JOIN GEN_FUNDO f ON c.gen_fundo = f.gen_fundo
           JOIN GEN_CAMPO ca ON c.gen_campo = ca.gen_campo
           JOIN GEN_VARIEDAD v ON c.id_variedad = v.gen_variedad
           JOIN GEN_CUARTEL g ON c.gen_cuartel = g.gen_cuartel
+          LEFT JOIN Metodo m ON c.id_metodo = m.id_metodo
           WHERE c.id_calicata = @id
       `);
       
@@ -297,7 +300,11 @@ async function getPreviousCalicataByContext(id_calicata) {
             gen_fundo,
             gen_campo,
             id_variedad,
-            gen_cuartel
+            gen_cuartel,
+            id_metodo,
+            hilera,
+            numplanta,
+            observaciones
           FROM Calicatas_Nueva
           WHERE id_calicata = @id
         )
@@ -308,23 +315,266 @@ async function getPreviousCalicataByContext(id_calicata) {
           prev.nota_sistema_radicular,
           prev.ph,
           prev.hilera,
-          prev.numplanta
+          prev.numplanta,
+          prev.id_metodo,
+          m.nombre_metodo,
+          prev.observaciones
         FROM Calicatas_Nueva prev
         CROSS JOIN Actual actual
+        LEFT JOIN Metodo m ON prev.id_metodo = m.id_metodo
         WHERE prev.gen_fundo = actual.gen_fundo
           AND prev.gen_campo = actual.gen_campo
           AND prev.id_variedad = actual.id_variedad
           AND prev.gen_cuartel = actual.gen_cuartel
           AND (
-            prev.fecha < actual.fecha
-            OR (prev.fecha = actual.fecha AND prev.id_calicata < actual.id_calicata)
+            prev.id_metodo = actual.id_metodo
+            OR (prev.id_metodo IS NULL AND actual.id_metodo IS NULL)
           )
-        ORDER BY prev.fecha DESC, prev.id_calicata DESC
+          AND prev.fecha < actual.fecha
+        ORDER BY prev.fecha DESC, prev.fecha_registro DESC, prev.id_calicata DESC
       `);
 
     return result.recordset[0] || null;
   } catch (err) {
     console.error('❌ Error obteniendo la calicata anterior comparable:', err);
+    throw err;
+  }
+}
+
+async function getCalicataComparisonContext(id_calicata) {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request()
+      .input('id', sql.Int, id_calicata)
+      .query(`
+        WITH Actual AS (
+          SELECT
+            c.id_calicata,
+            c.fecha,
+            c.gen_fundo,
+            c.gen_campo,
+            c.id_variedad,
+            c.gen_cuartel,
+            c.id_metodo,
+            c.hilera,
+            c.numplanta,
+            c.observaciones,
+            m.nombre_metodo
+          FROM Calicatas_Nueva c
+          LEFT JOIN Metodo m ON c.id_metodo = m.id_metodo
+          WHERE c.id_calicata = @id
+        )
+        SELECT
+          actual.id_metodo AS actual_id_metodo,
+          actual.nombre_metodo AS actual_nombre_metodo,
+          actual.observaciones AS actual_observaciones,
+          exacta.id_calicata AS exacta_id_calicata,
+          exacta.fecha AS exacta_fecha,
+          exacta.conductividad_agua AS exacta_conductividad_agua,
+          exacta.nota_sistema_radicular AS exacta_nota_sistema_radicular,
+          exacta.ph AS exacta_ph,
+          exacta.hilera AS exacta_hilera,
+          exacta.numplanta AS exacta_numplanta,
+          exacta.id_metodo AS exacta_id_metodo,
+          exacta.nombre_metodo AS exacta_nombre_metodo,
+          exacta.observaciones AS exacta_observaciones,
+          referencial.id_calicata AS referencial_id_calicata,
+          referencial.fecha AS referencial_fecha,
+          referencial.conductividad_agua AS referencial_conductividad_agua,
+          referencial.nota_sistema_radicular AS referencial_nota_sistema_radicular,
+          referencial.ph AS referencial_ph,
+          referencial.hilera AS referencial_hilera,
+          referencial.numplanta AS referencial_numplanta,
+          referencial.id_metodo AS referencial_id_metodo,
+          referencial.nombre_metodo AS referencial_nombre_metodo,
+          referencial.observaciones AS referencial_observaciones,
+          otroMetodo.id_calicata AS otro_metodo_id_calicata,
+          otroMetodo.fecha AS otro_metodo_fecha,
+          otroMetodo.hilera AS otro_metodo_hilera,
+          otroMetodo.numplanta AS otro_metodo_numplanta,
+          otroMetodo.id_metodo AS otro_metodo_id_metodo,
+          otroMetodo.nombre_metodo AS otro_metodo_nombre_metodo,
+          otroMetodo.observaciones AS otro_metodo_observaciones,
+          mismosDia.total_mismo_dia,
+          mismosDia.puntos_mismo_dia_json
+        FROM Actual actual
+        OUTER APPLY (
+          SELECT TOP 1
+            prev.id_calicata,
+            prev.fecha,
+            prev.conductividad_agua,
+            prev.nota_sistema_radicular,
+            prev.ph,
+            prev.hilera,
+            prev.numplanta,
+            prev.id_metodo,
+            m.nombre_metodo,
+            prev.observaciones
+          FROM Calicatas_Nueva prev
+          LEFT JOIN Metodo m ON prev.id_metodo = m.id_metodo
+          WHERE prev.gen_fundo = actual.gen_fundo
+            AND prev.gen_campo = actual.gen_campo
+            AND prev.id_variedad = actual.id_variedad
+            AND prev.gen_cuartel = actual.gen_cuartel
+            AND (
+              prev.id_metodo = actual.id_metodo
+              OR (prev.id_metodo IS NULL AND actual.id_metodo IS NULL)
+            )
+            AND ISNULL(CONVERT(VARCHAR(30), prev.hilera), '') = ISNULL(CONVERT(VARCHAR(30), actual.hilera), '')
+            AND ISNULL(CONVERT(VARCHAR(30), prev.numplanta), '') = ISNULL(CONVERT(VARCHAR(30), actual.numplanta), '')
+            AND prev.fecha < actual.fecha
+          ORDER BY prev.fecha DESC, prev.fecha_registro DESC, prev.id_calicata DESC
+        ) exacta
+        OUTER APPLY (
+          SELECT TOP 1
+            prev.id_calicata,
+            prev.fecha,
+            prev.conductividad_agua,
+            prev.nota_sistema_radicular,
+            prev.ph,
+            prev.hilera,
+            prev.numplanta,
+            prev.id_metodo,
+            m.nombre_metodo,
+            prev.observaciones
+          FROM Calicatas_Nueva prev
+          LEFT JOIN Metodo m ON prev.id_metodo = m.id_metodo
+          WHERE prev.gen_fundo = actual.gen_fundo
+            AND prev.gen_campo = actual.gen_campo
+            AND prev.id_variedad = actual.id_variedad
+            AND prev.gen_cuartel = actual.gen_cuartel
+            AND (
+              prev.id_metodo = actual.id_metodo
+              OR (prev.id_metodo IS NULL AND actual.id_metodo IS NULL)
+            )
+            AND prev.fecha < actual.fecha
+          ORDER BY prev.fecha DESC, prev.fecha_registro DESC, prev.id_calicata DESC
+        ) referencial
+        OUTER APPLY (
+          SELECT TOP 1
+            prev.id_calicata,
+            prev.fecha,
+            prev.hilera,
+            prev.numplanta,
+            prev.id_metodo,
+            m.nombre_metodo,
+            prev.observaciones
+          FROM Calicatas_Nueva prev
+          LEFT JOIN Metodo m ON prev.id_metodo = m.id_metodo
+          WHERE prev.gen_fundo = actual.gen_fundo
+            AND prev.gen_campo = actual.gen_campo
+            AND prev.id_variedad = actual.id_variedad
+            AND prev.gen_cuartel = actual.gen_cuartel
+            AND (
+              (prev.id_metodo <> actual.id_metodo)
+              OR (prev.id_metodo IS NULL AND actual.id_metodo IS NOT NULL)
+              OR (prev.id_metodo IS NOT NULL AND actual.id_metodo IS NULL)
+            )
+            AND prev.fecha < actual.fecha
+          ORDER BY prev.fecha DESC, prev.fecha_registro DESC, prev.id_calicata DESC
+        ) otroMetodo
+        OUTER APPLY (
+          SELECT
+            COUNT(*) AS total_mismo_dia,
+            (
+              SELECT
+                mismo.id_calicata,
+                mismo.hilera,
+                mismo.numplanta,
+                mismo.observaciones
+              FROM Calicatas_Nueva mismo
+              WHERE mismo.gen_fundo = actual.gen_fundo
+                AND mismo.gen_campo = actual.gen_campo
+                AND mismo.id_variedad = actual.id_variedad
+                AND mismo.gen_cuartel = actual.gen_cuartel
+                AND mismo.fecha = actual.fecha
+              ORDER BY mismo.fecha_registro ASC, mismo.id_calicata ASC
+              FOR JSON PATH
+            ) AS puntos_mismo_dia_json
+          FROM Calicatas_Nueva mismo
+          WHERE mismo.gen_fundo = actual.gen_fundo
+            AND mismo.gen_campo = actual.gen_campo
+            AND mismo.id_variedad = actual.id_variedad
+            AND mismo.gen_cuartel = actual.gen_cuartel
+            AND mismo.fecha = actual.fecha
+        ) mismosDia
+      `);
+
+    const row = result.recordset[0];
+    if (!row) return null;
+
+    const parseJsonArray = (value) => {
+      if (!value) return [];
+
+      try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.warn('No se pudo parsear puntos del mismo dia para comparacion:', err.message);
+        return [];
+      }
+    };
+
+    const buildPrevious = (prefix) => {
+      if (!row[`${prefix}_id_calicata`]) return null;
+
+      return {
+        id_calicata: row[`${prefix}_id_calicata`],
+        fecha: row[`${prefix}_fecha`],
+        conductividad_agua: row[`${prefix}_conductividad_agua`],
+        nota_sistema_radicular: row[`${prefix}_nota_sistema_radicular`],
+        ph: row[`${prefix}_ph`],
+        hilera: row[`${prefix}_hilera`],
+        numplanta: row[`${prefix}_numplanta`],
+        id_metodo: row[`${prefix}_id_metodo`],
+        nombre_metodo: row[`${prefix}_nombre_metodo`],
+        observaciones: row[`${prefix}_observaciones`],
+      };
+    };
+
+    const exacta = buildPrevious('exacta');
+    const referencial = buildPrevious('referencial');
+    const otroMetodo = row.otro_metodo_id_calicata
+      ? {
+          id_calicata: row.otro_metodo_id_calicata,
+          fecha: row.otro_metodo_fecha,
+          hilera: row.otro_metodo_hilera,
+          numplanta: row.otro_metodo_numplanta,
+          id_metodo: row.otro_metodo_id_metodo,
+          nombre_metodo: row.otro_metodo_nombre_metodo,
+          observaciones: row.otro_metodo_observaciones,
+        }
+      : null;
+
+    let tipoComparacion = 'SIN_ANTERIOR_VALIDA';
+    let anterior = null;
+
+    if (exacta) {
+      tipoComparacion = 'EXACTA_HILERA_PLANTA';
+      anterior = exacta;
+    } else if (referencial) {
+      tipoComparacion = 'REFERENCIAL_CUARTEL_MISMO_METODO';
+      anterior = referencial;
+    } else if (otroMetodo) {
+      tipoComparacion = 'ANTERIOR_CON_METODO_DISTINTO';
+    }
+
+    return {
+      tipoComparacion,
+      anterior,
+      anteriorMetodoDistinto: otroMetodo,
+      metodoActual: {
+        id_metodo: row.actual_id_metodo,
+        nombre_metodo: row.actual_nombre_metodo,
+        observaciones: row.actual_observaciones,
+      },
+      mismoDia: {
+        total: Number(row.total_mismo_dia || 0),
+        puntos: parseJsonArray(row.puntos_mismo_dia_json),
+      },
+    };
+  } catch (err) {
+    console.error('Error obteniendo contexto de comparacion de calicata:', err);
     throw err;
   }
 }
@@ -400,6 +650,11 @@ async function getPanelAlertasData(filters = {}) {
         gc.Nombre AS nombre_campo,
         gv.Nombre AS nombre_variedad,
         gcu.CODIGO AS codigo_cuartel,
+        c.hilera,
+        c.numplanta,
+        c.id_metodo,
+        m.nombre_metodo,
+        c.observaciones,
         c.ph AS ph_agua,
         c.conductividad_agua,
         c.nota_sistema_radicular,
@@ -414,6 +669,7 @@ async function getPanelAlertasData(filters = {}) {
       INNER JOIN GEN_CAMPO gc ON gc.GEN_CAMPO = c.gen_campo
       INNER JOIN GEN_VARIEDAD gv ON gv.GEN_VARIEDAD = c.id_variedad
       INNER JOIN GEN_CUARTEL gcu ON gcu.GEN_CUARTEL = c.gen_cuartel
+      LEFT JOIN Metodo m ON m.id_metodo = c.id_metodo
       LEFT JOIN DatosCalicata dc ON dc.id_calicata = c.id_calicata
       LEFT JOIN Profundidad p ON p.id_profundidad = dc.id_profundidad
       LEFT JOIN LadoPlanta lp ON lp.id_lado = dc.id_lado
@@ -751,10 +1007,10 @@ async function getReporteGeneralData(filters = {}) {
     .input('gen_campo', sql.Int, gen_campo || null)
     .input('id_variedad', sql.Int, id_variedad || null)
     .input('gen_cuartel', sql.Int, gen_cuartel || null);
-  let query = `WITH CalicatasFiltradas AS (SELECT id_calicata, fecha, gen_fundo, gen_campo, id_variedad, gen_cuartel, hilera, numplanta, id_estadofenologico, id_vigor, id_metodo,conductividad_agua, nota_sistema_radicular, id_tiposuelo FROM Calicatas_Nueva c WHERE (@gen_especie IS NULL OR EXISTS (SELECT 1 FROM GEN_VARIEDAD gv_filter JOIN GEN_ESPECIE ge_filter ON ge_filter.Gen_especie = gv_filter.gen_especie WHERE gv_filter.gen_variedad = c.id_variedad AND ge_filter.Gen_especie = @gen_especie AND ge_filter.estado = 1)) AND (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
+  let query = `WITH CalicatasFiltradas AS (SELECT id_calicata, fecha, gen_fundo, gen_campo, id_variedad, gen_cuartel, hilera, numplanta, id_estadofenologico, id_vigor, id_metodo,conductividad_agua, nota_sistema_radicular, id_tiposuelo, observaciones FROM Calicatas_Nueva c WHERE (@gen_especie IS NULL OR EXISTS (SELECT 1 FROM GEN_VARIEDAD gv_filter JOIN GEN_ESPECIE ge_filter ON ge_filter.Gen_especie = gv_filter.gen_especie WHERE gv_filter.gen_variedad = c.id_variedad AND ge_filter.Gen_especie = @gen_especie AND ge_filter.estado = 1)) AND (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
   if (fecha_inicio) { query += ' AND fecha >= @fecha_inicio'; request.input('fecha_inicio', sql.Date, fecha_inicio); }
   if (fecha_fin) { query += ' AND fecha <= @fecha_fin'; request.input('fecha_fin', sql.Date, fecha_fin); }
-  query += `) SELECT CF.fecha, CF.id_calicata, GF.Nombre AS nombre_fundo, GC.Nombre AS nombre_campo, GV.Nombre AS nombre_variedad, GQ.CODIGO AS codigo_cuartel, CF.hilera, CF.numplanta, CF.conductividad_agua, CF.nota_sistema_radicular, TS.nomtiposuelo AS tipo_suelo, EF.nom_estadofenologico, V.nombre_vigor, M.nombre_metodo, JSON_QUERY((SELECT P.rango_profundidad AS profundidad, LP.nombre_lado AS lado, DC.humedad, DC.ph, DC.conductividad_electrica FROM DatosCalicata DC JOIN LadoPlanta LP ON DC.id_lado = LP.id_lado JOIN Profundidad P ON DC.id_profundidad = P.id_profundidad WHERE DC.id_calicata = CF.id_calicata FOR JSON PATH)) AS datos FROM CalicatasFiltradas CF JOIN GEN_FUNDO GF ON CF.gen_fundo = GF.Gen_Fundo JOIN GEN_CAMPO GC ON CF.gen_campo = GC.Gen_Campo JOIN GEN_VARIEDAD GV ON CF.id_variedad = GV.gen_variedad JOIN GEN_CUARTEL GQ ON CF.gen_cuartel = GQ.GEN_CUARTEL JOIN vigor_planta V ON CF.id_vigor = V.id_vigor JOIN Metodo M ON CF.id_metodo = M.id_metodo JOIN estado_fenologico EF ON CF.id_estadofenologico = EF.id_estadofenologico LEFT JOIN TipoSuelo TS ON CF.id_tiposuelo = TS.id_tiposuelo ORDER BY CF.fecha DESC OFFSET ${(pagina - 1) * limite} ROWS FETCH NEXT ${limite} ROWS ONLY;`;
+  query += `) SELECT CF.fecha, CF.id_calicata, GF.Nombre AS nombre_fundo, GC.Nombre AS nombre_campo, GV.Nombre AS nombre_variedad, GQ.CODIGO AS codigo_cuartel, CF.hilera, CF.numplanta, CF.conductividad_agua, CF.nota_sistema_radicular, TS.nomtiposuelo AS tipo_suelo, CF.observaciones, EF.nom_estadofenologico, V.nombre_vigor, M.nombre_metodo, JSON_QUERY((SELECT P.rango_profundidad AS profundidad, LP.nombre_lado AS lado, DC.humedad, DC.ph, DC.conductividad_electrica FROM DatosCalicata DC JOIN LadoPlanta LP ON DC.id_lado = LP.id_lado JOIN Profundidad P ON DC.id_profundidad = P.id_profundidad WHERE DC.id_calicata = CF.id_calicata FOR JSON PATH)) AS datos FROM CalicatasFiltradas CF JOIN GEN_FUNDO GF ON CF.gen_fundo = GF.Gen_Fundo JOIN GEN_CAMPO GC ON CF.gen_campo = GC.Gen_Campo JOIN GEN_VARIEDAD GV ON CF.id_variedad = GV.gen_variedad JOIN GEN_CUARTEL GQ ON CF.gen_cuartel = GQ.GEN_CUARTEL JOIN vigor_planta V ON CF.id_vigor = V.id_vigor JOIN Metodo M ON CF.id_metodo = M.id_metodo JOIN estado_fenologico EF ON CF.id_estadofenologico = EF.id_estadofenologico LEFT JOIN TipoSuelo TS ON CF.id_tiposuelo = TS.id_tiposuelo ORDER BY CF.fecha DESC OFFSET ${(pagina - 1) * limite} ROWS FETCH NEXT ${limite} ROWS ONLY;`;
   const result = await request.query(query);
   const totalRequest = pool.request().input('gen_especie', sql.Int, gen_especie || null).input('gen_fundo', sql.Int, gen_fundo || null).input('gen_campo', sql.Int, gen_campo || null).input('id_variedad', sql.Int, id_variedad || null).input('gen_cuartel', sql.Int, gen_cuartel || null);
   let totalQuery = `SELECT COUNT(*) AS total FROM Calicatas_Nueva c WHERE (@gen_especie IS NULL OR EXISTS (SELECT 1 FROM GEN_VARIEDAD gv_filter JOIN GEN_ESPECIE ge_filter ON ge_filter.Gen_especie = gv_filter.gen_especie WHERE gv_filter.gen_variedad = c.id_variedad AND ge_filter.Gen_especie = @gen_especie AND ge_filter.estado = 1)) AND (@gen_fundo IS NULL OR gen_fundo = @gen_fundo) AND (@gen_campo IS NULL OR gen_campo = @gen_campo) AND (@id_variedad IS NULL OR id_variedad = @id_variedad) AND (@gen_cuartel IS NULL OR gen_cuartel = @gen_cuartel)`;
@@ -973,6 +1229,7 @@ module.exports = {
   countDatosCalicata,
   getCalicataById,
   getPreviousCalicataByContext,
+  getCalicataComparisonContext,
   getDatosCalicataById,
   getPanelAlertasData,
   getPanelAlertasFilterOptions,
