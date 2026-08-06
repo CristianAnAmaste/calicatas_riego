@@ -2,9 +2,9 @@
 const sql = require('mssql');
 
 const dbConfig = {
-  user: 'cyanez',
-  password: 'Atacama11380',
-  server: '192.168.1.250',
+  user: 'sa',
+  password: 'dba',
+  server: 'localhost',
   database: 'SistemaRiego',
   options: {
     encrypt: false,

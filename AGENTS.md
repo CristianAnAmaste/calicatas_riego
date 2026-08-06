@@ -49,6 +49,18 @@ El sistema se usa para Copiapo y Vicuna. Copiapo trabaja principalmente con UVA 
 - Dashboard / menu: rutas y vistas de navegacion general.
 - Autenticacion: `routes/auth.js` y `config/passportConfig.js`.
 
+## Menu principal y resumen operativo
+
+- `routes/auth.js` renderiza el menu principal admin en `views/menu_seleccion.ejs` y el menu de usuarios solo Calicatas en `views/calicatas/menu_calicatas.ejs`.
+- `controllers/plagasNavigationController.js` renderiza el menu de usuarios de Monitoreo en `views/plagas/menu_monitoreo.ejs`.
+- `services/dashboardHomeService.js` arma las tarjetas resumen del menu principal segun permisos del usuario.
+- El resumen de Calicatas usa `VW_Calicatas_PBI` y cuenta `COUNT(DISTINCT id_calicata)`, coherente con el modulo de cantidad de calicatas.
+- En el resumen de Calicatas del menu principal, usuarios no admin se filtran por fundos asignados en `usuario_fundo` mediante `usuario_fundo.id_usuario` y `usuario_fundo.gen_fundo = VW_Calicatas_PBI.gen_fundo`. Admin mantiene vista global.
+- Si un usuario no admin no tiene fundos asignados en `usuario_fundo`, el resumen de Calicatas no debe usar datos globales como fallback; muestra tarjetas sobrias sin informacion de alcance.
+- El resumen de Monitoreo usa `dbo.moni_cabeceramonitoreo`, donde una fila representa un monitoreo, y usa `fecha_monitoreo` para el conteo mensual y ultimo monitoreo.
+- Las tarjetas resumen se renderizan con el parcial `views/partials/home_summary_cards.ejs`, solo cuando existe `dashboardResumen.cards`.
+- Si una consulta de resumen falla, `dashboardHomeService` registra el error y devuelve una tarjeta sobria de informacion no disponible para ese modulo, sin bloquear el acceso al menu.
+
 ## Modulo de calicatas
 
 ### Rutas reales

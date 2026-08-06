@@ -5,95 +5,111 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Monitoreo de Plagas</title>
 
-  <!-- Estilos -->
   <link rel="stylesheet" href="/css/styles.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
-  <style>
-    .app-card { background: #fff; border-radius: 16px; }
-    .section-header-rounded { border-top-left-radius: 12px; border-top-right-radius: 12px; }
-    .btn-tile { display: flex; align-items: center; gap: .5rem; justify-content: center; }
-  </style>
 </head>
-<body class="bg-light">
+<body class="home-dashboard-page">
+  <% const canMonitoreo = !!(usuario && (usuario.es_monitoreo === 1 || usuario.es_monitoreo === true || usuario.es_monitoreo === '1')); %>
 
-  <div class="container py-4 py-lg-5">
-    <div class="app-card shadow p-4 p-lg-5 mx-auto" style="max-width: 980px;">
-      <div class="text-center mb-4">
-        <h2 class="text-primary mb-1">
-          <i class="bi bi-shield-bug"></i> Monitoreo de Plagas
-        </h2>
-        <p class="text-muted mb-0">
-          Bienvenido, <strong><%= (usuario && usuario.usuario) ? usuario.usuario : 'Usuario' %></strong>
-        </p>
+  <main class="home-dashboard home-dashboard--single">
+    <header class="home-topbar">
+      <div>
+        <p class="home-eyebrow mb-1">Sistema interno agricola</p>
+        <h1 class="home-title mb-0">Panel Monitoreo</h1>
       </div>
 
-      <% const canMonitoreo = !!(usuario && (usuario.es_monitoreo === 1 || usuario.es_monitoreo === true || usuario.es_monitoreo === '1')); %>
-
-      <% if (!canMonitoreo) { %>
-        <!-- Mensaje de acceso restringido (por si llegan sin permisos).
-             Luego esto lo reforzamos con middleware en la ruta. -->
-        <div class="alert alert-warning d-flex align-items-center" role="alert">
-          <i class="bi bi-exclamation-triangle me-2"></i>
-          <div>Acceso restringido: tu usuario no tiene permisos de monitoreo.</div>
+      <div class="home-userbar">
+        <div class="home-user">
+          <span class="home-user-label">Usuario</span>
+          <strong><%= (usuario && usuario.usuario) ? usuario.usuario : 'Usuario' %></strong>
+          <span class="home-role">Monitoreo</span>
         </div>
-        <div class="text-center">
-          <a href="/menu" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left-circle"></i> Volver al menú
-          </a>
-        </div>
-      <% } else { %>
+        <a href="/menu" class="home-logout home-logout--neutral">
+          <i class="bi bi-house-door"></i>
+          <span>Menu principal</span>
+        </a>
+        <a href="/logout" class="home-logout">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Cerrar sesion</span>
+        </a>
+      </div>
+    </header>
 
-      <!-- Tarjeta principal de acciones -->
-      <div class="card section-card">
-        <div class="card-header bg-primary text-white d-flex align-items-center section-header-rounded">
-          <i class="bi bi-diagram-3 me-2"></i>
-          <strong>Acciones</strong>
+    <% if (!canMonitoreo) { %>
+      <section class="dashboard-hero dashboard-hero--warning">
+        <div>
+          <p class="home-eyebrow mb-2">Acceso restringido</p>
+          <h2>Permiso de monitoreo requerido</h2>
+          <p>Tu usuario no tiene permisos para ingresar al modulo de monitoreo.</p>
         </div>
-
-        <div class="card-body">
-          <div class="d-grid gap-3">
-            <a href="/plagas/registro" class="btn btn-outline-primary btn-lg btn-tile">
-              <i class="bi bi-file-earmark-plus"></i> Registrar Monitoreo
-            </a>
-            <a href="/plagas/historial" class="btn btn-outline-primary btn-lg btn-tile">
-              <i class="bi bi-clock-history"></i> Historial de Monitoreos
-            </a>
-            <a href="/plagas/reportes" class="btn btn-outline-primary btn-lg btn-tile">
-              <i class="bi bi-graph-up"></i> Reportes y Tableros
-            </a>
-            <a href="/plagas/buscar" class="btn btn-outline-primary btn-lg btn-tile">
-              <i class="bi bi-search"></i> Buscar Monitoreo
-            </a>
-          </div>
+        <a href="/menu" class="home-logout home-logout--neutral">
+          <i class="bi bi-arrow-left-circle"></i>
+          <span>Volver al menu</span>
+        </a>
+      </section>
+    <% } else { %>
+      <section class="dashboard-hero">
+        <div>
+          <p class="home-eyebrow mb-2">Control de Plagas</p>
+          <h2>Monitoreo de Plagas</h2>
+          <p>Selecciona una accion para registrar, buscar o revisar monitoreos en terreno.</p>
         </div>
+      </section>
 
-        <% if (usuario && (usuario.es_admin === 1 || usuario.es_admin === true || usuario.es_admin === '1')) { %>
-          <div class="card-footer bg-light">
-            <div class="d-grid">
-              <a href="/plagas/admin" class="btn btn-primary btn-lg btn-tile">
-                <i class="bi bi-gear"></i> Administrar Monitoreos
-              </a>
+      <%- include('../partials/home_summary_cards', { dashboardResumen }) %>
+
+      <section class="module-grid module-grid--single" aria-label="Modulo Monitoreo">
+        <article class="module-card module-card--monitoreo">
+          <div class="module-card-header">
+            <div class="module-icon">
+              <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+              <span class="module-kicker">Modulo disponible</span>
+              <h3>Monitoreo de Plagas</h3>
+              <p>Herramientas para registrar monitoreos, revisar historial y administrar registros fitosanitarios.</p>
             </div>
           </div>
-        <% } %>
-      </div>
+
+          <div class="module-actions">
+            <a href="/plagas/registro" class="module-action module-action--primary">
+              <i class="bi bi-file-earmark-plus"></i>
+              <span>Registrar monitoreo</span>
+            </a>
+            <a href="/plagas/historial" class="module-action">
+              <i class="bi bi-clock-history"></i>
+              <span>Historial de monitoreos</span>
+            </a>
+            <a href="/plagas/reportes" class="module-action">
+              <i class="bi bi-graph-up"></i>
+              <span>Reportes y tableros</span>
+            </a>
+            <a href="/plagas/buscar" class="module-action">
+              <i class="bi bi-search"></i>
+              <span>Buscar monitoreo</span>
+            </a>
+          </div>
+
+          <% if (usuario && (usuario.es_admin === 1 || usuario.es_admin === true || usuario.es_admin === '1')) { %>
+            <div class="module-admin">
+              <a href="/plagas/admin" class="module-action module-action--admin">
+                <i class="bi bi-gear"></i>
+                <span>Administrar monitoreos</span>
+              </a>
+            </div>
+          <% } %>
+        </article>
+      </section>
+
+      <% if (typeof actividadReciente !== 'undefined' && actividadReciente) { %>
+        <section class="recent-activity" aria-label="Actividad reciente">
+          <% /* FASE 2: renderizar aqui ultimos monitoreos reales. */ %>
+        </section>
       <% } %>
+    <% } %>
+  </main>
 
-      <!-- Footer acciones generales -->
-      <div class="text-center mt-4 d-flex gap-2 justify-content-center">
-        <a href="/menu" class="btn btn-outline-secondary">
-          <i class="bi bi-house-door"></i> Menú principal
-        </a>
-        <a href="/logout" class="btn btn-outline-danger">
-          <i class="bi bi-box-arrow-right"></i> Cerrar sesión
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <!-- JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

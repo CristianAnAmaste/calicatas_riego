@@ -25,3 +25,5 @@ temp/
 # editor
 .vscode/
 .idea/
+*.md
+*.md

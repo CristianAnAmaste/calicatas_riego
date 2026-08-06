@@ -2,7 +2,7 @@ const { sql, poolPromise } = require('../db');
 
 async function getFundos() {
   try {
-    console.log('🟢 Entrando a la función getFundos()');
+    console.log(' Entrando a la función getFundos()');
     const pool = await poolPromise;
     const result = await pool.request().query(`
                 SELECT Gen_Fundo AS id_fundo, Nombre AS nombre_fundo

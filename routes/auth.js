@@ -4,6 +4,7 @@
 const express = require('express');
 const passport = require('passport');
 const { sql, poolPromise } = require('../db');
+const dashboardHomeService = require('../services/dashboardHomeService');
 
 const router = express.Router();
 
@@ -112,20 +113,24 @@ router.get('/logout', (req, res, next) => {
  * Menús por rol
  * ========================= */
 // /menu: ADMIN siempre ve menu_seleccion
-router.get('/menu', ensureAuthenticated, (req, res) => {
+router.get('/menu', ensureAuthenticated, async (req, res) => {
   const u = getUserCtx(req);
   const EA = isTrue(u?.es_admin);
   const EM = isTrue(u?.es_monitoreo);
 
-  if (EA) return res.render('menu_seleccion', { usuario: u }); // admin (con o sin monitoreo)
+  if (EA) {
+    const dashboardResumen = await dashboardHomeService.getDashboardResumenHome(u);
+    return res.render('menu_seleccion', { usuario: u, dashboardResumen }); // admin (con o sin monitoreo)
+  }
   if (EM) return res.redirect('/plagas/monitoreos');           // solo monitoreo
   return res.redirect('/calicatas/menu');                      // ninguno de los dos
 });
 
 // Menú de calicatas (usuarios sin admin ni monitoreo)
-router.get('/calicatas/menu', ensureAuthenticated, (req, res) => {
+router.get('/calicatas/menu', ensureAuthenticated, async (req, res) => {
   const usuario = getUserCtx(req);
-  return res.render('calicatas/menu_calicatas', { usuario });
+  const dashboardResumen = await dashboardHomeService.getDashboardResumenHome(usuario);
+  return res.render('calicatas/menu_calicatas', { usuario, dashboardResumen });
 });
 
 // 🔒 Dashboard: solo puede verlo el usuario "produccion"

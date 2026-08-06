@@ -1,0 +1,16 @@
+<% if (typeof dashboardResumen !== 'undefined' && dashboardResumen && Array.isArray(dashboardResumen.cards) && dashboardResumen.cards.length) { %>
+  <section class="summary-grid" aria-label="Resumen operativo">
+    <% dashboardResumen.cards.forEach((card) => { %>
+      <article class="summary-card summary-card--<%= card.tipo %><%= card.estado === 'warning' ? ' summary-card--warning' : '' %>">
+        <div class="summary-card-icon" aria-hidden="true">
+          <i class="bi <%= card.icono || 'bi-info-circle' %>"></i>
+        </div>
+        <div class="summary-card-content">
+          <p class="summary-card-title"><%= card.titulo %></p>
+          <strong class="summary-card-value"><%= card.valor %></strong>
+          <span class="summary-card-detail"><%= card.detalle %></span>
+        </div>
+      </article>
+    <% }) %>
+  </section>
+<% } %>

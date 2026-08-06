@@ -3,118 +3,161 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Menú de Selección</title>
+  <title>Menu Principal</title>
 
   <link rel="stylesheet" href="/css/styles.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 </head>
-<body class="bg-light menu-seleccion-page">
-
-  <div class="container py-4 py-lg-5">
-    <div class="app-card app-card--wide shadow p-4 p-lg-5 mx-auto menu-shell">
-      <div class="text-center mb-4 mb-lg-5 menu-heading">
-        <h2 class="text-success mb-1">🍇 Bienvenido, <%= usuario.usuario %> 🍇</h2>
-        <p class="text-muted mb-0">Selecciona un módulo para continuar</p>
-      </div>
-
-      <div class="row g-4">
-        <!-- ==================== CALICATAS ==================== -->
-        <div class="col-12 col-lg-6">
-          <div class="card section-card h-100 module-card module-card--calicatas">
-            <div class="card-header bg-success text-white d-flex align-items-center section-header-rounded module-header module-header--calicatas">
-              <i class="bi bi-shovel me-2"></i>
-              <strong>Calicatas</strong>
-            </div>
-            <div class="card-body module-body">
-              <div class="d-grid gap-3">
-                <a href="/form" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-file-earmark-plus"></i> Registrar Nueva Calicata
-                </a>
-                <a href="/calicatas/registro_calicata" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-clock-history"></i> Historial de Calicatas
-                </a>
-                <a href="/calicatas/panel-alertas" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-exclamation-triangle"></i> Panel de Alertas
-                </a>
-                <a href="/calicatas/reporteGeneral" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-graph-up"></i> Reporte General
-                </a>
-                <a href="/calicatas/reporte-cantidad" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-bar-chart-steps"></i> Cantidad de Calicatas
-                </a>
-                <a href="/registroSFR" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-box-arrow-in-down"></i> Registrar Carga SFR
-                </a>
-                <a href="/graficobi" target="_blank" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-bar-chart-line"></i> Ver Gráfico PRUEBA
-                </a>
-                <a href="/grafiprogramaconsumo" target="_blank" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-bar-chart-line"></i> Ver Grafico Programa Consumo
-                </a>
-                <a href="/calicatas/buscar-calicata" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-search"></i> Buscar Calicata por ID
-                </a>
-                <a href="https://app.powerbi.com/reportEmbed?reportId=58bb2693-71ff-46dc-a9ca-b785c10e382b&autoAuth=true&ctid=d027c8a2-216a-47c0-b70b-0788758751c1"
-                   target="_blank" class="btn btn-outline-success btn-lg btn-tile">
-                  <i class="bi bi-microsoft"></i> Ver Gráfico Power BI
-                </a>
-              </div>
-            </div>
-            <% if (usuario.es_admin) { %>
-            <div class="card-footer bg-light module-footer">
-              <div class="d-grid">
-                <a href="/calicatas/control" class="btn btn-success btn-lg btn-tile">
-                  <i class="bi bi-gear"></i> Administrar Calicatas
-                </a>
-              </div>
-            </div>
-            <% } %>
-          </div>
-        </div>
-
-        <!-- ==================== MONITOREO DE PLAGAS ==================== -->
-        <div class="col-12 col-lg-6">
-          <div class="card section-card h-100 module-card module-card--monitoreo">
-            <div class="card-header bg-primary text-white d-flex align-items-center section-header-rounded module-header module-header--monitoreo">
-              <strong>Monitoreo de Plagas</strong>
-            </div>
-            <div class="card-body module-body">
-              <div class="d-grid gap-3">
-                <a href="/plagas/registro" class="btn btn-outline-primary btn-lg btn-tile">
-                  <i class="bi bi-file-earmark-plus"></i> Registrar Monitoreo
-                </a>
-                <a href="/plagas/historial" class="btn btn-outline-primary btn-lg btn-tile">
-                  <i class="bi bi-clock-history"></i> Historial de Monitoreos
-                </a>
-                <a href="/plagas/reportes" class="btn btn-outline-primary btn-lg btn-tile">
-                  <i class="bi bi-graph-up"></i> Reportes y Tableros
-                </a>
-                <a href="/plagas/buscar" class="btn btn-outline-primary btn-lg btn-tile">
-                  <i class="bi bi-search"></i> Buscar Monitoreo
-                </a>
-              </div>
-            </div>
-            <% if (usuario.es_admin) { %>
-            <div class="card-footer bg-light module-footer">
-              <div class="d-grid">
-                <a href="/plagas/admin" class="btn btn-primary btn-lg btn-tile">
-                  <i class="bi bi-gear"></i> Administrar Monitoreos
-                </a>
-              </div>
-            </div>
-            <% } %>
-          </div>
+<body class="home-dashboard-page">
+  <main class="home-dashboard">
+    <header class="home-topbar">
+      <div class="home-brand">
+        <img src="/images/logoatacamablanco.png" alt="Atacama Grapes" class="home-brand-logo">
+        <div>
+          <p class="home-eyebrow mb-1">Sistema interno agricola</p>
+          <h1 class="home-title mb-0">Panel principal</h1>
         </div>
       </div>
 
-      <div class="text-center mt-4 mt-lg-5 menu-logout">
-        <a href="/logout" class="btn btn-outline-danger btn-lg menu-logout-button">
-          <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+      <div class="home-userbar">
+        <div class="home-user">
+          <span class="home-user-label">Usuario</span>
+          <strong><%= usuario.usuario %></strong>
+          <span class="home-role">Administrador</span>
+        </div>
+        <a href="/logout" class="home-logout">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Cerrar sesion</span>
         </a>
       </div>
-    </div>
-  </div>
+    </header>
+
+    <section class="dashboard-hero">
+      <div>
+        <p class="home-eyebrow mb-2">Inicio operativo</p>
+        <h2>Bienvenido, <%= usuario.usuario %></h2>
+        <p>Selecciona un modulo para continuar con el registro, seguimiento y revision de informacion agricola.</p>
+      </div>
+    </section>
+
+    <%- include('partials/home_summary_cards', { dashboardResumen }) %>
+
+    <section class="module-grid" aria-label="Modulos disponibles">
+      <article class="module-card module-card--calicatas">
+        <div class="module-card-header">
+          <div class="module-icon">
+            <i class="bi bi-moisture"></i>
+          </div>
+          <div>
+            <span class="module-kicker">Riego y suelo</span>
+            <h3>Calicatas</h3>
+            <p>Registro y consulta de calicatas, alertas, reportes y seguimiento de humedad, pH y conductividad.</p>
+          </div>
+        </div>
+
+        <div class="module-actions">
+          <a href="/form" class="module-action module-action--primary">
+            <i class="bi bi-file-earmark-plus"></i>
+            <span>Registrar nueva calicata</span>
+          </a>
+          <a href="/calicatas/registro_calicata" class="module-action">
+            <i class="bi bi-clock-history"></i>
+            <span>Historial de calicatas</span>
+          </a>
+          <a href="/calicatas/panel-alertas" class="module-action">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span>Panel de alertas</span>
+          </a>
+          <a href="/calicatas/reporteGeneral" class="module-action">
+            <i class="bi bi-graph-up"></i>
+            <span>Reporte general</span>
+          </a>
+          <a href="/calicatas/reporte-cantidad" class="module-action">
+            <i class="bi bi-bar-chart-steps"></i>
+            <span>Cantidad de calicatas</span>
+          </a>
+          <a href="/registroSFR" class="module-action">
+            <i class="bi bi-box-arrow-in-down"></i>
+            <span>Registrar carga SFR</span>
+          </a>
+          <a href="/graficobi" target="_blank" class="module-action">
+            <i class="bi bi-bar-chart-line"></i>
+            <span>Ver grafico PRUEBA</span>
+          </a>
+          <a href="/grafiprogramaconsumo" target="_blank" class="module-action">
+            <i class="bi bi-activity"></i>
+            <span>Ver grafico Programa Consumo</span>
+          </a>
+          <a href="/calicatas/buscar-calicata" class="module-action">
+            <i class="bi bi-search"></i>
+            <span>Buscar calicata por ID</span>
+          </a>
+          <a href="https://app.powerbi.com/reportEmbed?reportId=58bb2693-71ff-46dc-a9ca-b785c10e382b&autoAuth=true&ctid=d027c8a2-216a-47c0-b70b-0788758751c1"
+             target="_blank" class="module-action">
+            <i class="bi bi-microsoft"></i>
+            <span>Ver grafico Power BI</span>
+          </a>
+        </div>
+
+        <% if (usuario.es_admin) { %>
+          <div class="module-admin">
+            <a href="/calicatas/control" class="module-action module-action--admin">
+              <i class="bi bi-gear"></i>
+              <span>Administrar calicatas</span>
+            </a>
+          </div>
+        <% } %>
+      </article>
+
+      <article class="module-card module-card--monitoreo">
+        <div class="module-card-header">
+          <div class="module-icon">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <div>
+            <span class="module-kicker">Control de Plagas</span>
+            <h3>Monitoreo de Plagas</h3>
+            <p>Registro, busqueda e historial de monitoreos para seguimiento fitosanitario en terreno.</p>
+          </div>
+        </div>
+
+        <div class="module-actions">
+          <a href="/plagas/registro" class="module-action module-action--primary">
+            <i class="bi bi-file-earmark-plus"></i>
+            <span>Registrar monitoreo</span>
+          </a>
+          <a href="/plagas/historial" class="module-action">
+            <i class="bi bi-clock-history"></i>
+            <span>Historial de monitoreos</span>
+          </a>
+          <a href="/plagas/reportes" class="module-action">
+            <i class="bi bi-graph-up"></i>
+            <span>Reportes y tableros</span>
+          </a>
+          <a href="/plagas/buscar" class="module-action">
+            <i class="bi bi-search"></i>
+            <span>Buscar monitoreo</span>
+          </a>
+        </div>
+
+        <% if (usuario.es_admin) { %>
+          <div class="module-admin">
+            <a href="/plagas/admin" class="module-action module-action--admin">
+              <i class="bi bi-gear"></i>
+              <span>Administrar monitoreos</span>
+            </a>
+          </div>
+        <% } %>
+      </article>
+    </section>
+
+    <% if (typeof actividadReciente !== 'undefined' && actividadReciente) { %>
+      <section class="recent-activity" aria-label="Actividad reciente">
+        <% /* FASE 2: renderizar aqui ultimos registros reales cuando el backend los entregue. */ %>
+      </section>
+    <% } %>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
